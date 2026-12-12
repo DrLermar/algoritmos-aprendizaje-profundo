@@ -61,3 +61,8 @@ dist/
 Archivos de entorno y secretos (nunca subas tus contraseñas o tokens)
 
 .env
+
+Archivos de entrenamiento y modelos (opcional, dependiendo de tu proyecto)
+
+*.keras
+*.h5
