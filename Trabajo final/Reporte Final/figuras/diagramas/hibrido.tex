@@ -1,0 +1,98 @@
+\documentclass[border=12pt, tikz]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{import}
+\subimport{layers/}{init}
+\usetikzlibrary{positioning,3d,calc}
+
+% Colores
+\def\ConvColor{rgb:yellow,5;red,2.5;white,5}
+\def\ConvReluColor{rgb:yellow,5;red,5;white,5}
+\def\TrainColor{rgb:blue,2;green,3;white,5}
+\def\TrainReluColor{rgb:blue,3;green,4;white,2}
+\colorlet{MultiColor}{green!25!white}
+\colorlet{MultiBandColor}{green!50!black}
+\def\MultiColor{MultiColor}
+\def\MultiBandColor{MultiBandColor}
+\def\PoolColor{rgb:red,1;black,0.3}
+\def\FcColor{rgb:blue,5;red,2.5;white,5}
+\def\SoftmaxColor{rgb:magenta,5;black,7}
+\def\VecColor{rgb:blue,2;black,1;white,4}
+
+\begin{document}
+\begin{tikzpicture}
+\tikzstyle{connection}=[ultra thick,every node/.style={sloped,allow upside down},draw=\edgecolor,opacity=0.7]
+\tikzstyle{rama}=[ultra thick,draw=\edgecolor,opacity=0.7,-{Stealth[length=4mm]}]
+\tikzstyle{etq}=[anchor=north, font=\Large\bfseries, align=center, text width=3.6cm]
+\tikzstyle{nota}=[anchor=west, font=\Large\itshape]
+
+\pic[shift={(0,0,0)}] at (0,0,0)
+    {Box={name=ent, caption={}, xlabel={{"3", "dummy"}}, zlabel=224,
+        fill=\VecColor, opacity=0.4, height=16, width={1}, depth=16}};
+\node[etq] at (ent-anchor |- 0,4.0) {Entrada};
+\pic[shift={(2.6,0,0)}] at (ent-east)
+    {RightBandedBox={name=e14, caption={}, xlabel={{"E1--E4", "dummy"}}, zlabel=14,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=13, width={4}, depth=13}};
+\node[etq] at (e14-anchor |- 0,4.0) {EfficientNetB0\\stem a E4};
+\draw [connection] (ent-east) -- node {\midarrow} (e14-west);
+\pic[shift={(2.6,0,0)}] at (e14-east)
+    {RightBandedBox={name=e5, caption={}, xlabel={{"112", "dummy"}}, zlabel=14,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=13, width={2.5}, depth=13}};
+\node[etq] at (e5-anchor |- 0,4.0) {E5\\(block5c)};
+\draw [connection] (e14-east) -- node {\midarrow} (e5-west);
+\pic[shift={(2.6,0,0)}] at (e5-east)
+    {RightBandedBox={name=e67, caption={}, xlabel={{"1280", "dummy"}}, zlabel=7,
+        fill=\TrainColor, bandfill=\TrainReluColor, opacity=0.7, height=8, width={5}, depth=8}};
+\node[etq] at (e67-anchor |- 0,4.0) {E6, E7\\y top};
+\draw [connection] (e5-east) -- node {\midarrow} (e67-west);
+\pic[shift={(2.6,0,0)}] at (e67-east)
+    {RightBandedBox={name=r1, caption={}, xlabel={{"256", "dummy"}}, zlabel=7,
+        fill=\MultiColor, bandfill=\MultiBandColor, opacity=0.7, height=8, width={3}, depth=8}};
+\node[etq] at (r1-anchor |- 0,4.0) {Conv 1$\times$1};
+\draw [connection] (e67-east) -- node {\midarrow} (r1-west);
+\pic[shift={(2.6,0,0)}] at (r1-east)
+    {RightBandedBox={name=m2, caption={}, xlabel={{"256", "dummy"}}, zlabel=7,
+        fill=\MultiColor, bandfill=\MultiBandColor, opacity=0.7, height=8, width={4}, depth=8}};
+\node[etq] at (m2-anchor |- 0,4.0) {Multirruta\\+ SE};
+\draw [connection] (r1-east) -- node {\midarrow} (m2-west);
+\pic[shift={(3.6,0,0)}] at (m2-east)
+    {Box={name=g2, caption={}, xlabel={{" ", "dummy"}}, zlabel=512,
+        fill=\VecColor, opacity=0.7, height=1, width={1}, depth=18}};
+\node[etq] at (g2-anchor |- 0,4.0) {GAP\\+ GMP};
+\draw [connection] (m2-east) -- node {\midarrow} (g2-west);
+\pic[shift={(0,-8,0)}] at (e5-anchor)
+    {RightBandedBox={name=m1, caption={}, xlabel={{"128", "dummy"}}, zlabel=14,
+        fill=\MultiColor, bandfill=\MultiBandColor, opacity=0.7, height=13, width={3}, depth=13}};
+\node[etq] at (m1-anchor |- 0,-10.9) {Multirruta\\+ SE};
+\draw [rama] (e5-south) -- (e5-south |- m1-north);
+\pic[shift={(2.6,0,0)}] at (m1-east)
+    {Box={name=g1, caption={}, xlabel={{" ", "dummy"}}, zlabel=128,
+        fill=\VecColor, opacity=0.7, height=1, width={1}, depth=10}};
+\node[etq] at (g1-anchor |- 0,-10.9) {GAP};
+\draw [connection] (m1-east) -- node {\midarrow} (g1-west);
+\pic[shift={(0,-8,0)}] at (g2-anchor) {Ball={name=cat, fill=\VecColor, opacity=0.6, radius=2.4, logo=$\Vert$, caption={}}};
+\node[etq] at (cat-anchor |- 0,-10.9) {Concatenar\\(640)};
+\draw [rama] (g2-south) -- (cat-north);
+\draw [rama] (g1-east) -- (cat-west);
+\pic[shift={(2.6,0,0)}] at (cat-east)
+    {Box={name=h1, caption={}, xlabel={{" ", "dummy"}}, zlabel=256,
+        fill=\FcColor, opacity=0.7, height=1.5, width={1.5}, depth=14}};
+\node[etq] at (h1-anchor |- 0,-10.9) {BN, Dropout\\Dense 256};
+\draw [connection] (cat-east) -- node {\midarrow} (h1-west);
+\pic[shift={(2.6,0,0)}] at (h1-east)
+    {Box={name=sm, caption={}, xlabel={{" ", "dummy"}}, zlabel=3,
+        fill=\SoftmaxColor, opacity=0.7, height=1.5, width={1.5}, depth=4}};
+\node[etq] at (sm-anchor |- 0,-10.9) {Softmax};
+\draw [connection] (h1-east) -- node {\midarrow} (sm-west);
+\fill[fill=\ConvReluColor, draw=black] (0,-15.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-15.23) {EfficientNetB0 congelado};
+\fill[fill=\TrainReluColor, draw=black] (0,-16.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-16.23) {EfficientNetB0: se ajusta en la fase 2};
+\fill[fill=\MultiBandColor, draw=black] (0,-17.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-17.23) {Capas nuevas: bloques multirruta con SE y conv 1$\times$1};
+\fill[fill=\VecColor, draw=black] (0,-18.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-18.23) {Pooling global (vector) y concatenaci\'on};
+\fill[fill=\SoftmaxColor, draw=black] (0,-19.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-19.23) {Salida: Sano, Ro\~na, Antracnosis};
+\end{tikzpicture}
+\end{document}

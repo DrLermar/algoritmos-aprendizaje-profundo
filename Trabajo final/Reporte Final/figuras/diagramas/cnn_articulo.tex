@@ -1,0 +1,98 @@
+\documentclass[border=12pt, tikz]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{import}
+\subimport{layers/}{init}
+\usetikzlibrary{positioning,3d,calc}
+
+% Colores
+\def\ConvColor{rgb:yellow,5;red,2.5;white,5}
+\def\ConvReluColor{rgb:yellow,5;red,5;white,5}
+\def\TrainColor{rgb:blue,2;green,3;white,5}
+\def\TrainReluColor{rgb:blue,3;green,4;white,2}
+\colorlet{MultiColor}{green!25!white}
+\colorlet{MultiBandColor}{green!50!black}
+\def\MultiColor{MultiColor}
+\def\MultiBandColor{MultiBandColor}
+\def\PoolColor{rgb:red,1;black,0.3}
+\def\FcColor{rgb:blue,5;red,2.5;white,5}
+\def\SoftmaxColor{rgb:magenta,5;black,7}
+\def\VecColor{rgb:blue,2;black,1;white,4}
+
+\begin{document}
+\begin{tikzpicture}
+\tikzstyle{connection}=[ultra thick,every node/.style={sloped,allow upside down},draw=\edgecolor,opacity=0.7]
+\tikzstyle{rama}=[ultra thick,draw=\edgecolor,opacity=0.7,-{Stealth[length=4mm]}]
+\tikzstyle{etq}=[anchor=north, font=\Large\bfseries, align=center, text width=3.6cm]
+\tikzstyle{nota}=[anchor=west, font=\Large\itshape]
+
+\pic[shift={(0,0,0)}] at (0,0,0)
+    {RightBandedBox={name=c1, caption={}, xlabel={{"8", "dummy"}}, zlabel=298,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=40, width={2.2}, depth=40}};
+\node[etq] at (c1-anchor |- 0,-6.6) {Conv 1};
+\pic[shift={(0,0,0)}] at (c1-east)
+    {Box={name=p1, caption={}, xlabel={{" ", "dummy"}}, zlabel=149,
+        fill=\PoolColor, opacity=0.5, height=30.0, width={1}, depth=30.0}};
+\pic[shift={(1.8,0,0)}] at (p1-east)
+    {RightBandedBox={name=c2, caption={}, xlabel={{"16", "dummy"}}, zlabel=147,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=30, width={2.4}, depth=30}};
+\node[etq] at (c2-anchor |- 0,-6.6) {Conv 2};
+\draw [connection] (p1-east) -- node {\midarrow} (c2-west);
+\pic[shift={(0,0,0)}] at (c2-east)
+    {Box={name=p2, caption={}, xlabel={{" ", "dummy"}}, zlabel=73,
+        fill=\PoolColor, opacity=0.5, height=22.5, width={1}, depth=22.5}};
+\pic[shift={(1.8,0,0)}] at (p2-east)
+    {RightBandedBox={name=c3, caption={}, xlabel={{"32", "dummy"}}, zlabel=71,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=22, width={2.6}, depth=22}};
+\node[etq] at (c3-anchor |- 0,-6.6) {Conv 3};
+\draw [connection] (p2-east) -- node {\midarrow} (c3-west);
+\pic[shift={(0,0,0)}] at (c3-east)
+    {Box={name=p3, caption={}, xlabel={{" ", "dummy"}}, zlabel=35,
+        fill=\PoolColor, opacity=0.5, height=16.5, width={1}, depth=16.5}};
+\pic[shift={(1.8,0,0)}] at (p3-east)
+    {RightBandedBox={name=c4, caption={}, xlabel={{"64", "dummy"}}, zlabel=33,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=15, width={3}, depth=15}};
+\node[etq] at (c4-anchor |- 0,-6.6) {Conv 4};
+\draw [connection] (p3-east) -- node {\midarrow} (c4-west);
+\pic[shift={(0,0,0)}] at (c4-east)
+    {Box={name=p4, caption={}, xlabel={{" ", "dummy"}}, zlabel=16,
+        fill=\PoolColor, opacity=0.5, height=11.25, width={1}, depth=11.25}};
+\pic[shift={(1.8,0,0)}] at (p4-east)
+    {RightBandedBox={name=c5, caption={}, xlabel={{"64", "dummy"}}, zlabel=14,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=9, width={3}, depth=9}};
+\node[etq] at (c5-anchor |- 0,-6.6) {Conv 5};
+\draw [connection] (p4-east) -- node {\midarrow} (c5-west);
+\pic[shift={(0,0,0)}] at (c5-east)
+    {Box={name=p5, caption={}, xlabel={{" ", "dummy"}}, zlabel=7,
+        fill=\PoolColor, opacity=0.5, height=6.75, width={1}, depth=6.75}};
+\pic[shift={(2.6,0,0)}] at (p5-east)
+    {Box={name=fl, caption={}, xlabel={{" ", "dummy"}}, zlabel=3136,
+        fill=\VecColor, opacity=0.7, height=1.2, width={1.2}, depth=30}};
+\node[etq] at (fl-anchor |- 0,-6.6) {Flatten};
+\draw [connection] (p5-east) -- node {\midarrow} (fl-west);
+\pic[shift={(2.4,0,0)}] at (fl-east)
+    {Box={name=d1, caption={}, xlabel={{" ", "dummy"}}, zlabel=128,
+        fill=\FcColor, opacity=0.7, height=1.5, width={1.5}, depth=16}};
+\node[etq] at (d1-anchor |- 0,-6.6) {Dense 128\\Dropout 0.3};
+\draw [connection] (fl-east) -- node {\midarrow} (d1-west);
+\pic[shift={(2.4,0,0)}] at (d1-east)
+    {Box={name=d2, caption={}, xlabel={{" ", "dummy"}}, zlabel=32,
+        fill=\FcColor, opacity=0.7, height=1.5, width={1.5}, depth=8}};
+\node[etq] at (d2-anchor |- 0,-6.6) {Dense 32};
+\draw [connection] (d1-east) -- node {\midarrow} (d2-west);
+\pic[shift={(2.4,0,0)}] at (d2-east)
+    {Box={name=sm, caption={}, xlabel={{" ", "dummy"}}, zlabel=3,
+        fill=\SoftmaxColor, opacity=0.7, height=1.5, width={1.5}, depth=4}};
+\node[etq] at (sm-anchor |- 0,-6.6) {Softmax};
+\draw [connection] (d2-east) -- node {\midarrow} (sm-west);
+\fill[fill=\ConvReluColor, draw=black] (0,-9.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-9.23) {Convoluci\'on 3$\times$3 sin relleno + ReLU (filtros debajo de cada caja)};
+\fill[fill=\PoolColor, draw=black] (0,-10.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-10.23) {Max pooling 2$\times$2};
+\fill[fill=\FcColor, draw=black] (0,-11.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-11.23) {Capa densa + ReLU};
+\fill[fill=\SoftmaxColor, draw=black] (0,-12.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-12.23) {Salida: Sano, Ro\~na, Antracnosis};
+\node[nota] at (0,-13.6) {Entrada 300$\times$300$\times$3. Filtros 16, 32 y 64 de las capas intermedias supuestos: el art\'iculo solo indica 8 y 64.};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,384 @@
+% ============================================================
+% Manuscrito en formato IMRaD
+% Compilar:  latexmk -pdf main.tex
+% ============================================================
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{lineno}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[round,authoryear]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+% --- Utilidades del borrador ---
+\newcommand{\pendiente}[1]{\textcolor{red}{[PENDIENTE: #1]}}
+
+% \figura[posicion][ancho]{archivo}{leyenda}{etiqueta}
+%   posicion (opcional): htbp por defecto; H = exactamente aqui
+%   ancho    (opcional): fraccion del ancho de texto, 0.95 por defecto
+\NewDocumentCommand{\figura}{O{htbp} O{0.95} m m m}{%
+  \begin{figure}[#1]\centering
+  \IfFileExists{figuras/#3}%
+    {\includegraphics[width=#2\linewidth]{figuras/#3}}%
+    {\fbox{\parbox[c][4cm][c]{0.9\linewidth}{\centering\textcolor{red}{Falta la figura: figuras/\detokenize{#3}}}}}%
+  \caption{#4}\label{#5}
+  \end{figure}}
+
+\captionsetup{font=small,labelfont=bf}
+\doublespacing
+\setlength{\emergencystretch}{2em}
+\linenumbers
+
+% ============================================================
+\begin{document}
+
+\begin{center}
+  {\LARGE Evaluaci\'on de redes neuronales convolucionales preentrenadas e
+  h\'ibridas para clasificar enfermedades del fruto de aguacate
+  (\textit{Persea americana} Mill.) sin fuga de datos\par}
+
+  \vspace{1.5em}
+
+  {\large David Lerma-Ram\'irez\textsuperscript{1,*}\par}
+
+  \vspace{1em}
+
+  {\small \textsuperscript{1}Posgrado en Ingenier\'ia Agr\'icola y Uso Integral del Agua,
+  Universidad Aut\'onoma Chapingo, Texcoco de Mora, Estado de M\'exico, M\'exico.\par}
+
+  \vspace{0.5em}
+
+  {\small \textsuperscript{*}Autor para correspondencia: \texttt{al25520785@chapingo.mx}\par}
+\end{center}
+
+% ============================================================
+\begin{abstract}
+\noindent
+La antracnosis (\textit{Colletotrichum} spp.) y la ro\~na (\textit{Sphaceloma perseae}) son enfermedades fungosas que reducen la calidad del fruto de aguacate (\textit{Persea americana} Mill.) en poscosecha. Un trabajo previo report\'o 80\,\% de exactitud al clasificar frutos sanos y enfermos con una red neuronal convolucional (CNN) entrenada desde cero; sin embargo, su conjunto de datos contiene siete versiones aumentadas de cada fotograf\'ia y se dividi\'o al azar, de modo que versiones de una misma fotograf\'ia pod\'ian quedar a la vez en entrenamiento y en validaci\'on. En este estudio se reconstruy\'o la correspondencia entre las 3983 im\'agenes y las 566 fotograf\'ias \'unicas, se defini\'o una partici\'on agrupada por fotograf\'ia (70/15/15) y se compararon, con un mismo protocolo, la CNN original, VGG16 y EfficientNetB0 preentrenados, y una arquitectura h\'ibrida que fusiona las caracter\'isticas de VGG16 y EfficientNetB0. EfficientNetB0 obtuvo la mayor exactitud (84.7\,\%) y el mayor F1 macro (0.84) en 85 fotograf\'ias de prueba, seguido del modelo h\'ibrido (83.5\,\%; 0.83) y de VGG16 (82.4\,\%; 0.81), frente a 78.8\,\% y 0.77 de la r\'eplica fiel de la CNN original, cuyo desempe\~no sin fuga fue cercano al reportado. La antracnosis fue la clase m\'as dif\'icil: EfficientNetB0 detect\'o 16 de 22 casos; el modelo h\'ibrido y VGG16, 14; y la CNN original, 11. La fusi\'on no super\'o a la mejor de sus dos redes, aunque fue la que mejor clasific\'o la ro\~na (F1 de 0.96). Ninguna diferencia entre modelos fue estad\'isticamente significativa seg\'un la prueba de McNemar ($p \geq 0.12$). Los resultados muestran que la partici\'on agrupada por fotograf\'ia es indispensable para evaluar este conjunto, y que la ventaja de las redes preentrenadas, aunque consistente, requiere conjuntos de prueba m\'as grandes para confirmarse.
+\end{abstract}
+
+\noindent\textbf{Palabras clave:} aprendizaje profundo; aprendizaje por transferencia; fuga de datos; \textit{Colletotrichum}; \textit{Sphaceloma perseae}; visi\'on por computadora.
+
+% ============================================================
+\section{Introducci\'on}
+% Justificacion. Escribela al final, cuando ya sepas que demostraste.
+% Estructura sugerida (un parrafo por punto):
+%   1. Importancia del aguacate en Mexico (produccion, exportacion) -> cita oficial (SIAP, FAO).
+%   2. Impacto de la antracnosis y la rona en poscosecha (perdidas) -> cita fitopatologica.
+%   3. Limites de la inspeccion visual manual (subjetiva, lenta).
+%   4. La vision por computadora y el aprendizaje profundo como alternativa -> 2-3 citas.
+%   5. El hueco: trabajos con conjuntos pequenos y particiones que no controlan duplicados.
+%   6. Objetivo y contribuciones (abajo).
+
+\pendiente{P\'arrafos 1 a 5: importancia del aguacate, impacto de las enfermedades, limitaciones de la inspecci\'on manual, aprendizaje profundo en agricultura y el problema de la evaluaci\'on con fuga de datos.}
+
+El objetivo de este trabajo fue comparar, con una evaluaci\'on libre de fuga de datos, el desempe\~no de una CNN entrenada desde cero, dos CNN preentrenadas con ajuste fino y una arquitectura h\'ibrida propuesta para clasificar frutos de aguacate sanos, con ro\~na y con antracnosis. Las contribuciones son:
+\begin{itemize}[nosep]
+  \item La reconstrucci\'on de la estructura del conjunto de datos de \citet{campos2021}, que muestra que sus 3983 im\'agenes provienen de 566 fotograf\'ias \'unicas, y una partici\'on agrupada por fotograf\'ia que puede reutilizarse.
+  \item Una comparaci\'on con protocolo com\'un de la CNN original, VGG16, EfficientNetB0 y una arquitectura h\'ibrida, con prueba estad\'istica de McNemar.
+  \item Un an\'alisis de ablaci\'on que compara la arquitectura h\'ibrida con cada una de las dos redes que la forman, entrenadas por separado con el mismo protocolo.
+\end{itemize}
+
+% ============================================================
+\section{Trabajos relacionados}
+% Estado del arte con Asta AI. Pasos:
+%   1. Busca por temas (ver lista abajo) y ABRE cada articulo: confirma que existe y que dice lo que citas.
+%   2. Agrega cada referencia a referencias.bib.
+%   3. Llena la Tabla 1 y escribe 3-4 parrafos agrupados por tema, no un parrafo por articulo.
+% Temas sugeridos:
+%   - Clasificacion de enfermedades del aguacate con vision por computadora.
+%   - Enfermedades de frutos (mango, citricos, manzana) con transfer learning.
+%   - Comparaciones VGG / ResNet / EfficientNet en agricultura.
+%   - Fusion de caracteristicas o combinacion de varias CNN preentrenadas en enfermedades de plantas.
+%   - Fuga de datos y duplicados en conjuntos agricolas (p. ej. criticas a PlantVillage).
+
+\pendiente{3 o 4 p\'arrafos: (1) visi\'on por computadora en enfermedades de frutos; (2) aprendizaje por transferencia y arquitecturas preentrenadas; (3) fusi\'on de caracter\'isticas y combinaci\'on de varias CNN preentrenadas; (4) fuga de datos y validaci\'on en agricultura \citep{kaufman2012,kapoor2023}.}
+
+\citet{campos2021} entrenaron una CNN de cinco capas convolucionales con 569 fotograf\'ias de frutos de aguacate cv. Fuerte de Morelos, M\'exico, aumentadas a 3983 im\'agenes mediante giros y espejos. Con una partici\'on aleatoria 80/20 de las im\'agenes aumentadas reportaron 80\,\% de exactitud en validaci\'on y 87\,\% en un conjunto adicional de 100 im\'agenes.
+
+\begin{table}[htbp]
+\centering
+\caption{Trabajos relacionados con la clasificaci\'on de enfermedades en frutos mediante aprendizaje profundo. \pendiente{Llenar con los art\'iculos verificados.}}
+\label{tab:estado_arte}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.2cm}p{1.6cm}>{\raggedright\arraybackslash}p{2.2cm}}
+\toprule
+Trabajo & Cultivo & M\'etodo & Datos & Resultado & Partici\'on \\
+\midrule
+\citet{campos2021} & Aguacate & CNN de 5 capas desde cero & 569 fotos (3983 aumentadas) & 80\,\% exactitud & Aleatoria sobre im\'agenes aumentadas \\
+\pendiente{Autor (a\~no)} & & & & & \\
+\pendiente{Autor (a\~no)} & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================
+\section{Materiales y m\'etodos}
+
+\subsection{Conjunto de datos}
+Se us\'o el conjunto de im\'agenes de \citet{campos2021}: 3983 im\'agenes RGB de 300$\times$300 p\'ixeles, con fondo removido, de frutos de aguacate sanos, con ro\~na (\textit{Sphaceloma perseae}) y con antracnosis (\textit{Colletotrichum} spp.). Las im\'agenes provienen de 569 fotograf\'ias originales, cada una con siete versiones: la original, un espejo horizontal, rotaciones de 90\textdegree, 180\textdegree\ y 270\textdegree, una rotaci\'on de 180\textdegree\ con espejo y una variante con un ligero cambio de escala o brillo. Se excluyeron las 100 im\'agenes adicionales de evaluaci\'on del trabajo original porque no cuentan con etiquetas individuales.
+
+\subsection{Reconstrucci\'on de la estructura del conjunto}
+Para identificar las versiones de cada fotograf\'ia, cada imagen se redujo a 32$\times$32 p\'ixeles en escala de grises y se compar\'o con todas las dem\'as en sus ocho orientaciones posibles (cuatro rotaciones, con y sin espejo) mediante la correlaci\'on de Pearson. Los pares con correlaci\'on mayor que 0.999 se agruparon como componentes conexas. El an\'alisis mostr\'o que la imagen $n$ y las im\'agenes $n + 569k$ ($k = 1,\dots,6$) son versiones de la misma fotograf\'ia, y que tres fotograf\'ias originales estaban duplicadas (0120 con 0121, y 0124 con 0125 y 0126). El conjunto contiene, por lo tanto, 566 fotograf\'ias \'unicas: 252 de frutos sanos, 168 con ro\~na y 146 con antracnosis. Ning\'un grupo mezcl\'o etiquetas de clases distintas.
+
+Esta estructura implica que una partici\'on aleatoria de las 3983 im\'agenes, como la del trabajo original, coloca versiones giradas o reflejadas de una misma fotograf\'ia tanto en entrenamiento como en validaci\'on (fuga de datos), de modo que la validaci\'on no mide la capacidad del modelo para clasificar frutos nuevos.
+
+\subsection{Partici\'on agrupada}
+Las 566 fotograf\'ias \'unicas se dividieron, por clase, en 70\,\% para entrenamiento, 15\,\% para validaci\'on y 15\,\% para prueba (semilla 42), de modo que las siete versiones de una fotograf\'ia quedan siempre en la misma partici\'on. Entrenamiento usa las siete versiones de cada fotograf\'ia; validaci\'on y prueba usan una sola imagen por fotograf\'ia, la original, para que cada fruto se eval\'ue una vez (Tabla~\ref{tab:particion}).
+
+\begin{table}[htbp]
+\centering
+\caption{N\'umero de im\'agenes por partici\'on y clase. Entre par\'entesis, fotograf\'ias \'unicas.}
+\label{tab:particion}
+\begin{tabular}{lrrrr}
+\toprule
+Partici\'on & Sano & Ro\~na & Antracnosis & Total \\
+\midrule
+Entrenamiento & 1232 (176) & 826 (118) & 714 (102) & 2772 (396) \\
+Validaci\'on & 38 & 25 & 22 & 85 \\
+Prueba & 38 & 25 & 22 & 85 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Preprocesamiento y aumento de datos}
+Las im\'agenes se redimensionaron a 224$\times$224 p\'ixeles (300$\times$300 para la CNN original). Durante el entrenamiento se aplic\'o aumento aleatorio: rotaci\'on de hasta 40\textdegree, desplazamientos horizontal y vertical de hasta 10\,\%, cizallamiento de 0.1, acercamiento de hasta 15\,\% y espejos horizontal y vertical; las zonas vac\'ias se rellenaron con blanco, el color del fondo. Validaci\'on y prueba no se aumentaron. Cada arquitectura recibi\'o el preprocesamiento de su preentrenamiento: \texttt{preprocess\_input} para VGG16, p\'ixeles de 0 a 255 para EfficientNetB0 (que normaliza internamente) y para el modelo h\'ibrido (cuya rama de VGG16 incluye el preprocesamiento dentro del modelo), y reescalado a [0,~1] para la CNN original.
+
+\subsection{Arquitecturas}
+\label{sec:arquitecturas}
+
+\paragraph{CNN original (l\'inea base).} Se replic\'o la arquitectura de \citet{campos2021}: cinco bloques de convoluci\'on 3$\times$3 sin relleno, con ReLU y \textit{max pooling} 2$\times$2, con 8, 16, 32, 64 y 64 filtros; seguidos de una capa densa de 128 neuronas, \textit{dropout} de 30\,\%, una capa densa de 32 neuronas y la capa de salida con \textit{softmax} (467\,219~par\'ametros). El art\'iculo original solo especifica el n\'umero de filtros de la primera y la \'ultima capa; los intermedios son un supuesto de este trabajo.
+
+\figura[H][0.70]{diagramas/cnn_articulo.pdf}{Arquitectura CNN original del artículo de \citet{campos2021}.}{fig:CNN_articulo}
+
+\paragraph{VGG16.} VGG16 preentrenado en ImageNet \citep{simonyan2015,deng2009} sin su clasificador, seguido de \texttt{Flatten}, una capa densa de 256 neuronas, \textit{dropout} de 50\,\% \citep{srivastava2014} y la capa de salida (21\,138\,243 par\'ametros).
+
+\figura[H][0.65]{diagramas/vgg16.pdf}{Arquitectura VGG16.}{fig:VGG16}
+
+\paragraph{EfficientNetB0.} EfficientNetB0 preentrenado en ImageNet \citep{tan2019}, seguido de \textit{global average pooling} (GAP), \textit{dropout} de 30\,\% y la capa de salida (4\,053\,414 par\'ametros). La base se invoca en modo de inferencia para que sus capas de normalizaci\'on por lotes \citep{ioffe2015} conserven las estad\'isticas de ImageNet.
+
+\figura[H][0.70]{diagramas/efficientnet.pdf}{Arquitectura EfficientNetB0.}{fig:EfficientNetB0}
+
+\paragraph{Arquitectura h\'ibrida propuesta (VGG16 + EfficientNetB0).} Fusiona las caracter\'isticas de las dos redes preentrenadas. La hip\'otesis es que ambas describen la imagen de forma complementaria: VGG16 apila convoluciones 3$\times$3 convencionales y produce mapas sensibles a textura y bordes locales, mientras que EfficientNetB0 usa bloques invertidos con convoluciones de profundidad y atenci\'on \textit{Squeeze-and-Excitation} \citep{hu2018}, con una representaci\'on m\'as compacta. La misma imagen de entrada (224$\times$224$\times$3, p\'ixeles de 0 a 255) alimenta dos ramas en paralelo (Figura~\ref{fig:hibrido}). En la rama de VGG16, una capa de preprocesamiento convierte la imagen de RGB a BGR y resta la media de ImageNet, de forma equivalente a \texttt{preprocess\_input}; EfficientNetB0 aplica su propia normalizaci\'on. La salida de cada red se resume con GAP (512 y 1280 valores) y se proyecta a 128 valores con una capa densa con ReLU seguida de normalizaci\'on por lotes. Proyectar ambas ramas al mismo tama\~no evita que EfficientNetB0 domine la fusi\'on por tener m\'as canales y mantiene bajo el n\'umero de par\'ametros entrenables. Los dos vectores se concatenan (256 valores) y pasan por \textit{dropout} de 40\,\% y la capa de salida (18\,995\,686 par\'ametros; 230\,915 entrenables con ambas bases congeladas y 10\,440\,223 durante el ajuste fino). La comparaci\'on con VGG16 y EfficientNetB0 entrenados por separado, con las mismas particiones y el mismo protocolo, funciona como estudio de ablaci\'on: indica si la fusi\'on aporta algo m\'as all\'a de la mejor de sus dos ramas.
+
+\figura[H][0.75]{diagramas/hibrido.pdf}{Arquitectura h\'ibrida VGG16 + EfficientNetB0. La imagen se procesa en paralelo por ambas redes; cada rama se resume con GAP y se proyecta a 128 valores antes de concatenarse. Verde: capas que se ajustan en la fase~2.}{fig:hibrido}
+
+\subsection{Entrenamiento}
+Las redes preentrenadas se entrenaron en dos fases. En la fase~1 la base permaneci\'o congelada y solo se entrenaron las capas nuevas; en la fase~2 se descongelaron los bloques superiores de la base (desde \texttt{block5\_conv1} en VGG16 y desde \texttt{block6a} en EfficientNetB0, tanto en los modelos individuales como en las dos ramas del h\'ibrido, sin descongelar las capas de normalizaci\'on por lotes) y se reentren\'o con una tasa de aprendizaje diez a cien veces menor. Se us\'o el modelo de la fase con menor p\'erdida de validaci\'on. La Tabla~\ref{tab:entrenamiento} resume los hiperpar\'ametros.
+
+\begin{table}[htbp]
+\centering
+\caption{Hiperpar\'ametros de entrenamiento. Entre par\'entesis, la paciencia de la detenci\'on temprana.}
+\label{tab:entrenamiento}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{3.6cm}c}
+\toprule
+Modelo & Fase 1 & Fase 2 & Lote \\
+\midrule
+CNN original (r\'eplica fiel) & Adamax $10^{-3}$, 25 \'epocas fijas, sin aumento ni pesos por clase & --- & 128 \\
+CNN original (protocolo del proyecto) & Adamax $10^{-3}$, hasta 80 \'epocas (15) & --- & 32 \\
+VGG16 & RMSprop $10^{-4}$, hasta 15 \'epocas (5) & RMSprop $10^{-5}$, hasta 40 \'epocas (10) & 32 \\
+EfficientNetB0 & Adam $10^{-3}$, hasta 15 \'epocas (5) & Adam $10^{-5}$, hasta 40 \'epocas (10) & 32 \\
+H\'ibrido VGG16 + EfficientNetB0 & Adam $10^{-3}$, hasta 25 \'epocas (7) & Adam $10^{-5}$, hasta 40 \'epocas (10) & 32 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En todos los modelos, salvo la r\'eplica fiel, se us\'o entrop\'ia cruzada categ\'orica con pesos por clase inversamente proporcionales a su frecuencia, reducci\'on de la tasa de aprendizaje a la mitad cuando la p\'erdida de validaci\'on dej\'o de mejorar, y detenci\'on temprana con restauraci\'on de los mejores pesos. La r\'eplica fiel reproduce el protocolo de \citet{campos2021}: 25 \'epocas, lotes de 128 y el modelo de la \'ultima \'epoca. Los experimentos se ejecutaron con TensorFlow 2.22 y Keras 3.16 en una GPU NVIDIA GeForce GTX 1660 Ti de 6\,GB, con semilla fija (42). Los modelos se entrenaron con precisi\'on mixta \citep{micikevicius2018}, salvo el h\'ibrido: en precisi\'on mixta su p\'erdida result\'o indefinida (NaN) desde la primera \'epoca, por lo que se entren\'o en float32.
+
+\subsection{M\'etricas y comparaci\'on estad\'istica}
+Cada modelo se evalu\'o una sola vez sobre las 85 im\'agenes de prueba. Se calcularon la exactitud, y la precisi\'on, la sensibilidad (\textit{recall}) y el F1 de cada clase, y su promedio no ponderado (F1 macro):
+\begin{equation}
+\text{Precisi\'on} = \frac{VP}{VP + FP}, \qquad
+\text{Sensibilidad} = \frac{VP}{VP + FN}, \qquad
+F_1 = \frac{2 \cdot \text{Precisi\'on} \cdot \text{Sensibilidad}}{\text{Precisi\'on} + \text{Sensibilidad}},
+\end{equation}
+donde $VP$, $FP$ y $FN$ son los verdaderos positivos, falsos positivos y falsos negativos de la clase. Para comparar pares de modelos sobre las mismas im\'agenes se aplic\'o la prueba exacta de McNemar \citep{mcnemar1947,dietterich1998}, que considera solo las im\'agenes en las que un modelo acierta y el otro falla ($n_{01}$ y $n_{10}$); bajo la hip\'otesis nula de igual desempe\~no, $n_{01} \sim \text{Binomial}(n_{01} + n_{10}, 0.5)$. Se us\'o un nivel de significancia de 0.05.
+
+% ============================================================
+\section{Resultados}
+
+\subsection{Desempe\~no en el conjunto de prueba}
+La Tabla~\ref{tab:resultados} y la Figura~\ref{fig:comparacion} resumen el desempe\~no de los cinco modelos sobre las 85 fotograf\'ias de prueba. EfficientNetB0 obtuvo la mayor exactitud (84.7\,\%, 72 aciertos) y el mayor F1 macro (0.84), seguido del modelo h\'ibrido (83.5\,\%, 71 aciertos) y de VGG16 (82.4\,\%, 70 aciertos). Las dos versiones de la CNN original quedaron por debajo: 78.8\,\% con su protocolo de entrenamiento y 76.5\,\% con el protocolo de este trabajo. Entre los tres modelos preentrenados, la diferencia es de una a dos fotograf\'ias.
+
+\begin{table}[htbp]
+\centering
+\caption{Desempe\~no en el conjunto de prueba (85 fotograf\'ias: 38 sanas, 25 con ro\~na y 22 con antracnosis). Antr.\ detectadas: casos de antracnosis clasificados correctamente.}
+\label{tab:resultados}
+\small\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccr}
+\toprule
+ & & & \multicolumn{3}{c}{F1 por clase} & \\
+\cmidrule(lr){4-6}
+Modelo & Exactitud & F1 macro & Sano & Ro\~na & Antracnosis & Antr.\ detectadas \\
+\midrule
+EfficientNetB0 & 0.847 & 0.840 & 0.864 & 0.913 & 0.744 & 16/22 \\
+H\'ibrido VGG16 + EfficientNetB0 & 0.835 & 0.829 & 0.829 & 0.958 & 0.700 & 14/22 \\
+VGG16 & 0.824 & 0.810 & 0.857 & 0.889 & 0.683 & 14/22 \\
+CNN original (r\'eplica fiel) & 0.788 & 0.767 & 0.810 & 0.898 & 0.595 & 11/22 \\
+CNN original (protocolo del proyecto) & 0.765 & 0.755 & 0.780 & 0.913 & 0.571 & 12/22 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\figura[htbp][0.85]{resultados/comparacion_modelos.png}{Exactitud y F1 por clase de cada modelo en el conjunto de prueba.}{fig:comparacion}
+
+El desempe\~no vari\'o mucho entre clases (Tabla~\ref{tab:confusion}). La ro\~na fue la clase mejor clasificada por todos los modelos (F1 de 0.89 a 0.96), con precisi\'on de 1.00 en cuatro de ellos: cuando estos modelos predijeron ro\~na, siempre acertaron. El modelo h\'ibrido obtuvo el mayor F1 en esta clase (0.958): reconoci\'o 23 de las 25 fotograf\'ias con ro\~na y no asign\'o esta clase a ning\'un fruto de otra. La antracnosis fue la clase m\'as dif\'icil (F1 de 0.57 a 0.74), y su error dominante fue clasificarla como sana: 6 casos en EfficientNetB0, 8 en el modelo h\'ibrido y en VGG16, 9 en la r\'eplica fiel de la CNN original y 10 en la CNN original con el protocolo del proyecto. El modelo h\'ibrido y VGG16 detectaron el mismo n\'umero de casos de antracnosis (14 de 22) y confundieron con fruto sano el mismo n\'umero (8). VGG16 fue el modelo que mejor reconoci\'o los frutos sanos (36 de 38).
+
+\begin{table}[htbp]
+\centering
+\caption{Matrices de confusi\'on en el conjunto de prueba. Filas: clase real; columnas: clase predicha (S: sano, R: ro\~na, A: antracnosis).}
+\label{tab:confusion}
+\small
+\begin{tabular}{l ccc c ccc c ccc}
+\toprule
+ & \multicolumn{3}{c}{EfficientNetB0} & & \multicolumn{3}{c}{H\'ibrido} & & \multicolumn{3}{c}{VGG16} \\
+\cmidrule(lr){2-4}\cmidrule(lr){6-8}\cmidrule(lr){10-12}
+Real & S & R & A & & S & R & A & & S & R & A \\
+\midrule
+S & 35 & 0 & 3 & & 34 & 0 & 4 & & 36 & 0 & 2 \\
+R & 2 & 21 & 2 & & 2 & 23 & 0 & & 2 & 20 & 3 \\
+A & 6 & 0 & 16 & & 8 & 0 & 14 & & 8 & 0 & 14 \\
+\midrule
+ & \multicolumn{3}{c}{CNN (r\'eplica fiel)} & & \multicolumn{3}{c}{CNN (protocolo)} & & & & \\
+\cmidrule(lr){2-4}\cmidrule(lr){6-8}
+Real & S & R & A & & S & R & A & & & & \\
+\midrule
+S & 34 & 0 & 4 & & 32 & 0 & 6 & & & & \\
+R & 3 & 22 & 0 & & 2 & 21 & 2 & & & & \\
+A & 9 & 2 & 11 & & 10 & 0 & 12 & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comportamiento durante el entrenamiento}
+Las Figuras~\ref{fig:curvas_acc} y~\ref{fig:curvas_loss} muestran la exactitud y la p\'erdida por \'epoca, y la Tabla~\ref{tab:epocas} resume la duraci\'on de cada entrenamiento y la fase seleccionada.
+
+En VGG16, el ajuste fino aument\'o la exactitud m\'axima de validaci\'on de 0.69 a 0.78 y redujo la menor p\'erdida de validaci\'on de 0.748 a 0.671, por lo que se seleccion\'o el modelo de la fase~2. En EfficientNetB0 ocurri\'o lo contrario: el ajuste fino elev\'o la exactitud m\'axima de validaci\'on de 0.72 a 0.76, pero no mejor\'o la p\'erdida de validaci\'on (0.678 en la fase~2 frente a 0.667 en la fase~1), de modo que, con el criterio fijado de antemano, se seleccion\'o el modelo de la fase~1. El EfficientNetB0 evaluado es, por lo tanto, la red con la base congelada y solo la capa de clasificaci\'on entrenada (3\,843 par\'ametros entrenables). Durante la fase~2, su p\'erdida de entrenamiento baj\'o hasta 0.19 sin que la de validaci\'on mejorara, una se\~nal de sobreajuste.
+
+El modelo h\'ibrido sigui\'o el mismo patr\'on que EfficientNetB0, con un sobreajuste m\'as marcado. En la fase~1 alcanz\'o la menor p\'erdida de validaci\'on de todos los modelos (0.607, en la cuarta \'epoca), pero al terminar esa fase su exactitud de entrenamiento era de 0.94 mientras la de validaci\'on no super\'o 0.79. En la fase~2 la exactitud de entrenamiento lleg\'o a 0.98 y la p\'erdida de entrenamiento baj\'o a 0.06, mientras que la menor p\'erdida de validaci\'on de esa fase (0.699, en su primera \'epoca) fue peor que la de la fase~1 y despu\'es aument\'o hasta cerca de 0.95. Se seleccion\'o, por lo tanto, el modelo de la fase~1, con ambas redes congeladas y solo las proyecciones y la capa de salida entrenadas (230\,915 par\'ametros). La CNN original, en cambio, no alcanz\'o a ajustarse al entrenamiento: termin\'o con una exactitud de entrenamiento de 0.78 con su protocolo y de 0.76 con el del proyecto, se\~nal de capacidad insuficiente m\'as que de sobreajuste.
+
+\begin{table}[htbp]
+\centering
+\caption{\'Epocas entrenadas, fase seleccionada, menor p\'erdida de validaci\'on ($L_{val}$) y tiempo de entrenamiento en una GPU GTX 1660 Ti. $^{a}$La r\'eplica fiel usa el modelo de la \'ultima \'epoca, como el trabajo original, no el de menor $L_{val}$. $^{b}$Entrenado en float32; los dem\'as, con precisi\'on mixta.}
+\label{tab:epocas}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Modelo & \'Ep.\ fase 1 & \'Ep.\ fase 2 & Fase elegida & Menor $L_{val}$ & Tiempo (min) \\
+\midrule
+VGG16 & 7 & 12 & 2 & 0.671 & 31.8 \\
+EfficientNetB0 & 15 & 14 & 1 & 0.667 & 14.9 \\
+H\'ibrido VGG16 + EfficientNetB0$^{b}$ & 11 & 11 & 1 & 0.607 & 13.0 \\
+CNN original (r\'eplica fiel)$^{a}$ & 25 & --- & --- & 0.728 & 4.8 \\
+CNN original (protocolo) & 32 & --- & --- & 0.693 & 25.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{figuras/resultados/VGG16_acc.png}\caption{VGG16}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{figuras/resultados/EfficientNetB0_acc.png}\caption{EfficientNetB0}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{figuras/resultados/Hibrido_VGG16_EfficientNet_acc.png}\caption{H\'ibrido VGG16 + EfficientNetB0}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{figuras/resultados/CNN_Articulo_acc.png}\caption{CNN original (r\'eplica fiel)}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{figuras/resultados/CNN_Articulo_protocolo_proyecto_acc.png}\caption{CNN original (protocolo del proyecto)}\end{subfigure}
+\caption{Exactitud de entrenamiento (l\'inea discontinua) y de validaci\'on (l\'inea continua) por \'epoca. La l\'inea punteada vertical marca el inicio del ajuste fino.}
+\label{fig:curvas_acc}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{figuras/resultados/VGG16_loss.png}\caption{VGG16}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{figuras/resultados/EfficientNetB0_loss.png}\caption{EfficientNetB0}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{figuras/resultados/Hibrido_VGG16_EfficientNet_loss.png}\caption{H\'ibrido VGG16 + EfficientNetB0}\end{subfigure}\hfill
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{figuras/resultados/CNN_Articulo_loss.png}\caption{CNN original (r\'eplica fiel)}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.48\linewidth}\includegraphics[width=\linewidth]{figuras/resultados/CNN_Articulo_protocolo_proyecto_loss.png}\caption{CNN original (protocolo del proyecto)}\end{subfigure}
+\caption{P\'erdida de entrenamiento (l\'inea discontinua) y de validaci\'on (l\'inea continua) por \'epoca.}
+\label{fig:curvas_loss}
+\end{figure}
+
+\subsection{Comparaci\'on estad\'istica}
+La Tabla~\ref{tab:mcnemar} muestra la prueba exacta de McNemar entre EfficientNetB0, el modelo con mayor F1 macro, y los dem\'as modelos. Ninguna diferencia fue estad\'isticamente significativa. La mayor fue frente a la CNN original con el protocolo del proyecto: EfficientNetB0 acert\'o en 11 fotograf\'ias en las que esta fall\'o, y la CNN en 4 en las que fall\'o EfficientNetB0 ($p = 0.12$). Frente a la r\'eplica fiel de la CNN original, la relaci\'on fue de 10 contra 5 ($p = 0.30$). EfficientNetB0 y el modelo h\'ibrido difirieron en solo 7 fotograf\'ias, 4 a favor de EfficientNetB0 y 3 a favor del h\'ibrido ($p = 1.00$); el h\'ibrido y VGG16 difirieron en 9, 5 contra 4 ($p = 1.00$). En las 10 comparaciones posibles entre pares de modelos, ninguna alcanz\'o significancia (todos los valores $p \geq 0.12$).
+
+\begin{table}[htbp]
+\centering
+\caption{Prueba exacta de McNemar entre EfficientNetB0 y los dem\'as modelos sobre las 85 fotograf\'ias de prueba.}
+\label{tab:mcnemar}
+\small
+\begin{tabular}{lccc}
+\toprule
+Modelo comparado & Solo EfficientNetB0 acierta & Solo el otro acierta & $p$ \\
+\midrule
+H\'ibrido VGG16 + EfficientNetB0 & 4 & 3 & 1.00 \\
+VGG16 & 5 & 3 & 0.73 \\
+CNN original (r\'eplica fiel) & 10 & 5 & 0.30 \\
+CNN original (protocolo del proyecto) & 11 & 4 & 0.12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================
+\section{Discusi\'on}
+% La seccion mas importante. Cada subseccion: hallazgo -> evidencia -> comparacion con otros trabajos -> implicacion.
+
+\subsection{Los modelos preentrenados muestran una ventaja consistente, aunque no significativa}
+Con una evaluaci\'on sin fuga, EfficientNetB0 obtuvo 5.9 puntos m\'as de exactitud que la r\'eplica fiel de la CNN original y detect\'o 16 de 22 casos de antracnosis frente a 11, aunque la diferencia no fue estad\'isticamente significativa ($p = 0.30$). La ventaja fue, sin embargo, consistente: los tres modelos preentrenados superaron en exactitud a ambas versiones de la CNN original, y en todas las comparaciones por pares acertaron en m\'as fotograf\'ias en las que la CNN fall\'o que a la inversa. Las curvas de la CNN original indican que su l\'imite es la capacidad: termin\'o el entrenamiento con una exactitud de 0.78, lo que sugiere que no aprende caracter\'isticas suficientemente discriminantes con 396 fotograf\'ias. Las redes preentrenadas en ImageNet aportan esas caracter\'isticas: el EfficientNetB0 seleccionado, con la base congelada y solo 3\,843 par\'ametros entrenables, obtuvo el mejor F1 macro. \pendiente{Contrastar con trabajos que comparan redes desde cero y preentrenadas en enfermedades de frutos.}
+
+\subsection{La fuga de datos invalida la evaluaci\'on, aunque afect\'o poco a este modelo}
+La partici\'on de \citet{campos2021} pod\'ia colocar versiones de una misma fotograf\'ia en entrenamiento y en validaci\'on, por lo que su 80\,\% no med\'ia necesariamente la generalizaci\'on a frutos nuevos. Al evaluar su arquitectura sin fuga se obtuvo 78.8\,\%, un valor cercano: para una red de baja capacidad, que no alcanza a memorizar, la fuga infl\'o poco el resultado. El efecto puede ser mayor en modelos con m\'as capacidad de memorizar, como las redes preentrenadas. Por ello, el problema central no es el n\'umero reportado sino que la partici\'on no permite saber si es confiable \citep{kaufman2012,kapoor2023}. \pendiente{Contrastar con trabajos agr\'icolas que reportan o corrigen fugas por duplicados; mencionar que \citet{campos2021} tambi\'en reportaron 87\,\% en 100 im\'agenes adicionales que no pudieron verificarse por falta de etiquetas.}
+
+\subsection{La fusi\'on de VGG16 y EfficientNetB0 no super\'o a la mejor de sus dos redes}
+El modelo h\'ibrido qued\'o entre sus dos componentes: acert\'o en 71 fotograf\'ias, una menos que EfficientNetB0 y una m\'as que VGG16, sin diferencias significativas con ninguno ($p = 1.00$ en ambos casos). La hip\'otesis de complementariedad, que las caracter\'isticas de textura local de VGG16 y las representaciones compactas de EfficientNetB0 combinadas separar\'ian mejor las clases, no se confirm\'o en la clase donde m\'as importaba. En antracnosis, el h\'ibrido detect\'o 14 de 22 casos y confundi\'o 8 con fruto sano, exactamente las mismas cifras que VGG16 y peores que las de EfficientNetB0 (16 y 6). Que la fusi\'on no redujera estos errores sugiere que ambas redes fallan en los mismos frutos, probablemente aquellos con lesiones peque\~nas o incipientes, y que el l\'imite est\'a en la informaci\'on que contienen las im\'agenes y en el n\'umero de ejemplos de antracnosis m\'as que en la representaci\'on. La fusi\'on s\'i mejor\'o la ro\~na, con el mayor F1 de todos los modelos (0.958), aunque la diferencia equivale a una o dos fotograf\'ias.
+
+El comportamiento durante el entrenamiento apunta en la misma direcci\'on. El h\'ibrido alcanz\'o la menor p\'erdida de validaci\'on de todos los modelos (0.607), pero esa ventaja no se tradujo en un mejor desempe\~no en prueba, y el ajuste fino de ambas redes solo aument\'o el sobreajuste. Como en EfficientNetB0, el modelo seleccionado fue el de las bases congeladas: con unas 400 fotograf\'ias de entrenamiento, ajustar los bloques superiores de redes preentrenadas en ImageNet no aport\'o generalizaci\'on, salvo en VGG16. Adem\'as, el h\'ibrido tiene casi cinco veces los par\'ametros de EfficientNetB0 (19.0 frente a 4.1 millones) y requiere ejecutar ambas redes para cada imagen, un costo que, con estos resultados, no se justifica. \pendiente{Contrastar con trabajos que fusionan caracter\'isticas de varias CNN en enfermedades de plantas y con el tama\~no de los conjuntos en que esa fusi\'on s\'i mejor\'o el desempe\~no.}
+
+\subsection{La antracnosis es la clase m\'as dif\'icil}
+Todos los modelos confundieron antracnosis con sano (de 6 a 10 de 22 casos), mientras que la ro\~na alcanz\'o precisi\'on cercana a 1 en todos. \pendiente{Explicaci\'on fitopatol\'ogica: las lesiones iniciales de antracnosis son peque\~nas y oscuras y se parecen a la c\'ascara sana; la ro\~na produce costras corchosas muy distintivas. Implicaci\'on pr\'actica: un falso negativo deja pasar un fruto infectado.}
+
+\subsection{Comparaci\'on con otros trabajos}
+\pendiente{Comparar las cifras de la Tabla~\ref{tab:resultados} con las de la Tabla~\ref{tab:estado_arte}, se\~nalando para cada trabajo si su partici\'on controla duplicados o im\'agenes aumentadas, porque las cifras con fuga no son comparables con las de este estudio.}
+
+\subsection{Limitaciones}
+\begin{itemize}[nosep]
+  \item El conjunto de prueba tiene 85 fotograf\'ias: cada fruto representa 1.2 puntos de exactitud, y las diferencias de una o dos fotograf\'ias entre modelos no son concluyentes.
+  \item Se us\'o una sola partici\'on y una sola semilla; repetir con varias particiones dar\'ia intervalos de confianza.
+  \item En todos los modelos la exactitud de prueba fue mayor que la de validaci\'on, lo que sugiere que el conjunto de prueba result\'o algo m\'as f\'acil por azar; los valores absolutos pueden ser optimistas, aunque la comparaci\'on entre modelos es v\'alida porque todos usan las mismas im\'agenes.
+  \item Las im\'agenes tienen el fondo removido y provienen de un solo cultivar y regi\'on (cv.~Fuerte, Morelos); el desempe\~no en campo o con otros cultivares no se evalu\'o.
+  \item Los filtros intermedios de la CNN original no est\'an especificados en el art\'iculo y se supusieron.
+  \item El modelo h\'ibrido se entren\'o en float32 y los dem\'as con precisi\'on mixta; la diferencia afecta la precisi\'on num\'erica, no la arquitectura ni el protocolo, pero no es id\'entica entre modelos.
+\end{itemize}
+
+% ============================================================
+\section{Conclusiones}
+La partici\'on aleatoria del conjunto de im\'agenes de aguacate de \citet{campos2021} produce fuga de datos porque cada fotograf\'ia tiene siete versiones; una partici\'on agrupada por fotograf\'ia elimina este problema. Con una evaluaci\'on v\'alida, EfficientNetB0 preentrenado obtuvo el mejor desempe\~no (84.7\,\% de exactitud, frente a 78.8\,\% de la CNN original) y detect\'o m\'as casos de antracnosis, la clase m\'as dif\'icil para todos los modelos, aunque ninguna diferencia fue estad\'isticamente significativa. La arquitectura h\'ibrida que fusiona VGG16 y EfficientNetB0 qued\'o entre sus dos componentes (83.5\,\%): clasific\'o mejor la ro\~na, pero no mejor\'o la detecci\'on de antracnosis y, con casi cinco veces los par\'ametros de EfficientNetB0, se sobreajust\'o con el n\'umero de fotograf\'ias disponible. \pendiente{Trabajo futuro: m\'as fotograf\'ias de antracnosis, validaci\'on con varias particiones, im\'agenes de campo y arquitecturas h\'ibridas con menos par\'ametros.}
+
+% ============================================================
+\section*{Disponibilidad de datos y c\'odigo}
+El conjunto de im\'agenes pertenece a \citet{campos2021}. El archivo con la asignaci\'on de cada imagen a su fotograf\'ia original (\texttt{avocado\_grupos.csv}), la partici\'on y el c\'odigo de los experimentos est\'an disponibles en \pendiente{URL del repositorio}.
+
+\section*{Declaraci\'on sobre el uso de inteligencia artificial}
+\pendiente{Seg\'un las indicaciones del curso: describir qu\'e herramientas de IA se usaron (p.~ej., Asta AI para la b\'usqueda bibliogr\'afica y un asistente de IA para el desarrollo del c\'odigo, el an\'alisis y la redacci\'on) y declarar que los autores verificaron los resultados y las referencias.}
+
+\section*{Agradecimientos}
+\pendiente{Opcional.}
+
+% ============================================================
+\bibliographystyle{apalike}
+\bibliography{referencias}
+
+\end{document}

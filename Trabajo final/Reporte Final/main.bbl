@@ -1,0 +1,64 @@
+\begin{thebibliography}{}
+
+\bibitem[Campos-Ferreira and Gonz{\'a}lez-Camacho, 2021]{campos2021}
+Campos-Ferreira, U.~E. and Gonz{\'a}lez-Camacho, J.~M. (2021).
+\newblock Clasificador de red neuronal convolucional para identificar enfermedades del fruto de aguacate (\textit{Persea americana} {Mill.}) a partir de im{\'a}genes digitales.
+\newblock {\em Agrociencia}, 55(8):695--709.
+
+\bibitem[Deng et~al., 2009]{deng2009}
+Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., and Fei-Fei, L. (2009).
+\newblock {ImageNet}: A large-scale hierarchical image database.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, pages 248--255.
+
+\bibitem[Dietterich, 1998]{dietterich1998}
+Dietterich, T.~G. (1998).
+\newblock Approximate statistical tests for comparing supervised classification learning algorithms.
+\newblock {\em Neural Computation}, 10(7):1895--1923.
+
+\bibitem[Hu et~al., 2018]{hu2018}
+Hu, J., Shen, L., and Sun, G. (2018).
+\newblock Squeeze-and-excitation networks.
+\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, pages 7132--7141.
+
+\bibitem[Ioffe and Szegedy, 2015]{ioffe2015}
+Ioffe, S. and Szegedy, C. (2015).
+\newblock Batch normalization: Accelerating deep network training by reducing internal covariate shift.
+\newblock In {\em Proceedings of the 32nd International Conference on Machine Learning (ICML)}, volume~37 of {\em Proceedings of Machine Learning Research}, pages 448--456.
+
+\bibitem[Kapoor and Narayanan, 2023]{kapoor2023}
+Kapoor, S. and Narayanan, A. (2023).
+\newblock Leakage and the reproducibility crisis in machine-learning-based science.
+\newblock {\em Patterns}, 4(9):100804.
+
+\bibitem[Kaufman et~al., 2012]{kaufman2012}
+Kaufman, S., Rosset, S., Perlich, C., and Stitelman, O. (2012).
+\newblock Leakage in data mining: Formulation, detection, and avoidance.
+\newblock {\em ACM Transactions on Knowledge Discovery from Data}, 6(4):1--21.
+
+\bibitem[McNemar, 1947]{mcnemar1947}
+McNemar, Q. (1947).
+\newblock Note on the sampling error of the difference between correlated proportions or percentages.
+\newblock {\em Psychometrika}, 12(2):153--157.
+
+\bibitem[Micikevicius et~al., 2018]{micikevicius2018}
+Micikevicius, P., Narang, S., Alben, J., Diamos, G., Elsen, E., Garcia, D., Ginsburg, B., Houston, M., Kuchaiev, O., Venkatesh, G., and Wu, H. (2018).
+\newblock Mixed precision training.
+\newblock In {\em International Conference on Learning Representations (ICLR)}.
+
+\bibitem[Simonyan and Zisserman, 2015]{simonyan2015}
+Simonyan, K. and Zisserman, A. (2015).
+\newblock Very deep convolutional networks for large-scale image recognition.
+\newblock In {\em International Conference on Learning Representations (ICLR)}.
+\newblock arXiv:1409.1556.
+
+\bibitem[Srivastava et~al., 2014]{srivastava2014}
+Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., and Salakhutdinov, R. (2014).
+\newblock Dropout: A simple way to prevent neural networks from overfitting.
+\newblock {\em Journal of Machine Learning Research}, 15:1929--1958.
+
+\bibitem[Tan and Le, 2019]{tan2019}
+Tan, M. and Le, Q.~V. (2019).
+\newblock {EfficientNet}: Rethinking model scaling for convolutional neural networks.
+\newblock In {\em Proceedings of the 36th International Conference on Machine Learning (ICML)}, volume~97 of {\em Proceedings of Machine Learning Research}, pages 6105--6114.
+
+\end{thebibliography}

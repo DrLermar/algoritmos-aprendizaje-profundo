@@ -1,0 +1,7 @@
+Copia aqui las figuras con estos nombres exactos (el manuscrito las inserta solas al compilar):
+
+  comparacion_modelos.png   <- resultados/comparacion_modelos.png (de 04_Comparacion.ipynb)
+  diagrama_hibrido.png      <- diagrama del modelo hibrido (keras.utils.plot_model o uno simplificado)
+  curvas_entrenamiento.png  <- panel con las curvas de accuracy de los modelos (resultados/<modelo>/<modelo>_acc.png)
+
+Mientras falte una figura, el PDF muestra un recuadro rojo en su lugar.

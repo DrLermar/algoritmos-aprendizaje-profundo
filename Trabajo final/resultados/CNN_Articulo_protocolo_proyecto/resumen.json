@@ -1,0 +1,18 @@
+{
+  "modelo": "CNN_Articulo_protocolo_proyecto",
+  "semilla": 42,
+  "test_accuracy": 0.7647058823529411,
+  "test_f1_macro": 0.7549866181891632,
+  "test_f1_por_clase": {
+    "Sano": 0.7804878048780488,
+    "Rona": 0.9130434782608695,
+    "Antracnosis": 0.5714285714285714
+  },
+  "test_loss": 0.5653927326202393,
+  "n_test": 85,
+  "parametros_totales": 467219,
+  "epocas_entrenadas": 32,
+  "fase_elegida": 1,
+  "tiempo_entrenamiento_min": 25.1,
+  "prueba_rapida": false
+}

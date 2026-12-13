@@ -1,0 +1,89 @@
+\documentclass[border=12pt, tikz]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{import}
+\subimport{layers/}{init}
+\usetikzlibrary{positioning,3d,calc}
+
+% Colores
+\def\ConvColor{rgb:yellow,5;red,2.5;white,5}
+\def\ConvReluColor{rgb:yellow,5;red,5;white,5}
+\def\TrainColor{rgb:blue,2;green,3;white,5}
+\def\TrainReluColor{rgb:blue,3;green,4;white,2}
+\colorlet{MultiColor}{green!25!white}
+\colorlet{MultiBandColor}{green!50!black}
+\def\MultiColor{MultiColor}
+\def\MultiBandColor{MultiBandColor}
+\def\PoolColor{rgb:red,1;black,0.3}
+\def\FcColor{rgb:blue,5;red,2.5;white,5}
+\def\SoftmaxColor{rgb:magenta,5;black,7}
+\def\VecColor{rgb:blue,2;black,1;white,4}
+
+\begin{document}
+\begin{tikzpicture}
+\tikzstyle{connection}=[ultra thick,every node/.style={sloped,allow upside down},draw=\edgecolor,opacity=0.7]
+\tikzstyle{rama}=[ultra thick,draw=\edgecolor,opacity=0.7,-{Stealth[length=4mm]}]
+\tikzstyle{etq}=[anchor=north, font=\Large\bfseries, align=center, text width=3.6cm]
+\tikzstyle{nota}=[anchor=west, font=\Large\itshape]
+
+\pic[shift={(0,0,0)}] at (0,0,0)
+    {RightBandedBox={name=b1, caption={}, xlabel={{"64", "64"}}, zlabel=224,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=40, width={3, 3}, depth=40}};
+\node[etq] at (b1-anchor |- 0,-6.6) {Bloque 1};
+\pic[shift={(0,0,0)}] at (b1-east)
+    {Box={name=p1, caption={}, xlabel={{" ", "dummy"}}, zlabel=,
+        fill=\PoolColor, opacity=0.5, height=32, width={1}, depth=32}};
+\pic[shift={(1.8,0,0)}] at (p1-east)
+    {RightBandedBox={name=b2, caption={}, xlabel={{"128", "128"}}, zlabel=112,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=32, width={3.5, 3.5}, depth=32}};
+\node[etq] at (b2-anchor |- 0,-6.6) {Bloque 2};
+\draw [connection] (p1-east) -- node {\midarrow} (b2-west);
+\pic[shift={(0,0,0)}] at (b2-east)
+    {Box={name=p2, caption={}, xlabel={{" ", "dummy"}}, zlabel=,
+        fill=\PoolColor, opacity=0.5, height=25, width={1}, depth=25}};
+\pic[shift={(1.8,0,0)}] at (p2-east)
+    {RightBandedBox={name=b3, caption={}, xlabel={{"256", "256", "256"}}, zlabel=56,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=25, width={4, 4, 4}, depth=25}};
+\node[etq] at (b3-anchor |- 0,-6.6) {Bloque 3};
+\draw [connection] (p2-east) -- node {\midarrow} (b3-west);
+\pic[shift={(0,0,0)}] at (b3-east)
+    {Box={name=p3, caption={}, xlabel={{" ", "dummy"}}, zlabel=,
+        fill=\PoolColor, opacity=0.5, height=16, width={1}, depth=16}};
+\pic[shift={(1.8,0,0)}] at (p3-east)
+    {RightBandedBox={name=b4, caption={}, xlabel={{"512", "512", "512"}}, zlabel=28,
+        fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.7, height=16, width={4.5, 4.5, 4.5}, depth=16}};
+\node[etq] at (b4-anchor |- 0,-6.6) {Bloque 4};
+\draw [connection] (p3-east) -- node {\midarrow} (b4-west);
+\pic[shift={(0,0,0)}] at (b4-east)
+    {Box={name=p4, caption={}, xlabel={{" ", "dummy"}}, zlabel=,
+        fill=\PoolColor, opacity=0.5, height=10, width={1}, depth=10}};
+\pic[shift={(1.8,0,0)}] at (p4-east)
+    {RightBandedBox={name=b5, caption={}, xlabel={{"512", "512", "512"}}, zlabel=14,
+        fill=\TrainColor, bandfill=\TrainReluColor, opacity=0.7, height=10, width={4.5, 4.5, 4.5}, depth=10}};
+\node[etq] at (b5-anchor |- 0,-6.6) {Bloque 5};
+\draw [connection] (p4-east) -- node {\midarrow} (b5-west);
+\pic[shift={(0,0,0)}] at (b5-east)
+    {Box={name=p5, caption={}, xlabel={{" ", "dummy"}}, zlabel=7,
+        fill=\PoolColor, opacity=0.5, height=6, width={1}, depth=6}};
+\pic[shift={(2.6,0,0)}] at (p5-east)
+    {Box={name=fc, caption={}, xlabel={{" ", "dummy"}}, zlabel=256,
+        fill=\FcColor, opacity=0.7, height=1.5, width={1.5}, depth=22}};
+\node[etq] at (fc-anchor |- 0,-6.6) {Dense 256\\Dropout 0.5};
+\draw [connection] (p5-east) -- node {\midarrow} (fc-west);
+\pic[shift={(2.6,0,0)}] at (fc-east)
+    {Box={name=sm, caption={}, xlabel={{" ", "dummy"}}, zlabel=3,
+        fill=\SoftmaxColor, opacity=0.7, height=1.5, width={1.5}, depth=5}};
+\node[etq] at (sm-anchor |- 0,-6.6) {Softmax};
+\draw [connection] (fc-east) -- node {\midarrow} (sm-west);
+\fill[fill=\ConvReluColor, draw=black] (0,-9.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-9.23) {Convoluci\'on 3$\times$3 + ReLU (congelada)};
+\fill[fill=\TrainReluColor, draw=black] (0,-10.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-10.23) {Convoluci\'on 3$\times$3 + ReLU (ajuste fino, fase 2)};
+\fill[fill=\PoolColor, draw=black] (0,-11.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-11.23) {Max pooling 2$\times$2};
+\fill[fill=\FcColor, draw=black] (0,-12.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-12.23) {Capa densa nueva (Flatten de 7$\times$7$\times$512)};
+\fill[fill=\SoftmaxColor, draw=black] (0,-13.5) rectangle ++(0.7,0.55);
+\node[anchor=west, font=\Large] at (0.9,-13.23) {Salida: Sano, Ro\~na, Antracnosis};
+\end{tikzpicture}
+\end{document}

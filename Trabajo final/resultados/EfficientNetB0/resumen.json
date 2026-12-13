@@ -1,0 +1,18 @@
+{
+  "modelo": "EfficientNetB0",
+  "semilla": 42,
+  "test_accuracy": 0.8470588235294118,
+  "test_f1_macro": 0.8404756852122316,
+  "test_f1_por_clase": {
+    "Sano": 0.8641975308641975,
+    "Rona": 0.9130434782608695,
+    "Antracnosis": 0.7441860465116279
+  },
+  "test_loss": 0.42459481954574585,
+  "n_test": 85,
+  "parametros_totales": 4053414,
+  "epocas_entrenadas": 29,
+  "fase_elegida": 1,
+  "tiempo_entrenamiento_min": 14.9,
+  "prueba_rapida": false
+}

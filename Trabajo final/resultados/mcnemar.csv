@@ -1,0 +1,11 @@
+Modelo A,Modelo B,Solo A acierta,Solo B acierta,p (McNemar exacta),Significativa (p<0.05)
+CNN_Articulo,CNN_Articulo_protocolo_proyecto,7,5,0.7744,False
+CNN_Articulo,EfficientNetB0,5,10,0.3018,False
+CNN_Articulo,Hibrido_VGG16_EfficientNet,5,9,0.424,False
+CNN_Articulo,VGG16,5,8,0.5811,False
+CNN_Articulo_protocolo_proyecto,EfficientNetB0,4,11,0.1185,False
+CNN_Articulo_protocolo_proyecto,Hibrido_VGG16_EfficientNet,3,9,0.146,False
+CNN_Articulo_protocolo_proyecto,VGG16,3,8,0.2266,False
+EfficientNetB0,Hibrido_VGG16_EfficientNet,4,3,1.0,False
+EfficientNetB0,VGG16,5,3,0.7266,False
+Hibrido_VGG16_EfficientNet,VGG16,5,4,1.0,False

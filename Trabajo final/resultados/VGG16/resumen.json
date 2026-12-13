@@ -1,0 +1,18 @@
+{
+  "modelo": "VGG16",
+  "semilla": 42,
+  "test_accuracy": 0.8235294117647058,
+  "test_f1_macro": 0.8096528584333463,
+  "test_f1_por_clase": {
+    "Sano": 0.8571428571428571,
+    "Rona": 0.8888888888888888,
+    "Antracnosis": 0.6829268292682927
+  },
+  "test_loss": 0.3920007050037384,
+  "n_test": 85,
+  "parametros_totales": 21138243,
+  "epocas_entrenadas": 19,
+  "fase_elegida": 2,
+  "tiempo_entrenamiento_min": 31.8,
+  "prueba_rapida": false
+}

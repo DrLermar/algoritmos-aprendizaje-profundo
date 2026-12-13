@@ -1,0 +1,18 @@
+{
+  "modelo": "Hibrido_VGG16_EfficientNet",
+  "semilla": 42,
+  "test_accuracy": 0.8352941176470589,
+  "test_f1_macro": 0.8292005420054199,
+  "test_f1_por_clase": {
+    "Sano": 0.8292682926829268,
+    "Rona": 0.9583333333333334,
+    "Antracnosis": 0.7
+  },
+  "test_loss": 0.3640446066856384,
+  "n_test": 85,
+  "parametros_totales": 18995686,
+  "epocas_entrenadas": 22,
+  "fase_elegida": 1,
+  "tiempo_entrenamiento_min": 13.0,
+  "prueba_rapida": false
+}
