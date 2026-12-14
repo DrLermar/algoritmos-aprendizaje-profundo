@@ -1,0 +1,79 @@
+\documentclass[border=10pt, tikz]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usetikzlibrary{positioning,calc,fit,backgrounds,arrows.meta,decorations.pathreplacing}
+
+\def\ConvColor{rgb:yellow,5;red,2.5;white,5}
+\def\ConvReluColor{rgb:yellow,5;red,5;white,5}
+\def\PoolColor{rgb:red,1;black,0.3}
+\def\FcColor{rgb:blue,5;red,2.5;white,5}
+\def\SoftmaxColor{rgb:magenta,5;black,7}
+\def\InColor{rgb:black,1;white,6}
+\colorlet{PoolC}{rgb:red,1;black,0.3}
+\colorlet{ResColor}{blue!45!black}
+\colorlet{ProyColor}{red!70!black}
+\colorlet{MultiColor}{green!25!white}
+\colorlet{MultiBandColor}{green!50!black}
+
+\begin{document}
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  capa/.style={draw, rounded corners=2pt, fill=\ConvReluColor, minimum width=3.9cm,
+               minimum height=8mm, align=center, font=\small},
+  capab/.style={capa, fill=\ConvColor},
+  pool/.style={capa, fill=PoolC!45, },
+  op/.style={draw, rounded corners=2pt, fill=MultiColor, minimum width=3.9cm,
+             minimum height=7mm, align=center, font=\small},
+  dato/.style={align=center, font=\small\itshape},
+  suma/.style={circle, draw, fill=white, inner sep=0pt, minimum size=6mm, font=\large},
+  flecha/.style={-{Stealth[length=2.6mm]}, thick},
+  atajo/.style={-{Stealth[length=2.6mm]}, very thick, draw=ResColor, rounded corners=6pt},
+  atajoproy/.style={-{Stealth[length=2.6mm]}, very thick, draw=ProyColor, rounded corners=6pt},
+  titulo/.style={font=\large\bfseries, align=center},
+  subt/.style={font=\small, align=center, text=black!70},
+  nota/.style={font=\small\itshape, align=left, text=black!75},
+  etq/.style={font=\footnotesize, align=left},
+]
+
+% ---------------- bloque plano
+\node[titulo] (tA) at (0,0) {Bloque plano (VGG)};
+\node[dato, below=4mm of tA] (xA) {$x$};
+\node[capab, below=of xA] (a1) {Capa con pesos (Conv 3$\times$3)};
+\node[pool, below=3mm of a1, fill=white] (a2) {ReLU};
+\node[capab, below=3mm of a2] (a3) {Capa con pesos (Conv 3$\times$3)};
+\node[pool, below=3mm of a3, fill=white] (a4) {ReLU};
+\node[dato, below=of a4] (yA) {$H(x)$};
+\draw[flecha] (xA) -- (a1); \draw[flecha] (a1) -- (a2); \draw[flecha] (a2) -- (a3);
+\draw[flecha] (a3) -- (a4); \draw[flecha] (a4) -- (yA);
+\draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick]
+  ([xshift=-3mm]a1.north west) -- ([xshift=-3mm]a4.south west)
+  node[midway, left=8pt, etq] {las capas deben\\aprender $H(x)$\\completa};
+
+% ---------------- bloque residual
+\node[titulo] (tB) at (7.6,0) {Bloque residual (ResNet)};
+\node[dato, below=4mm of tB] (xB) {$x$};
+\coordinate[below=3mm of xB] (bif);
+\node[capab, below=7mm of xB] (b1) {Capa con pesos (Conv 3$\times$3)};
+\node[pool, below=3mm of b1, fill=white] (b2) {ReLU};
+\node[capab, below=3mm of b2] (b3) {Capa con pesos (Conv 3$\times$3)};
+\node[suma, below=5mm of b3] (sB) {$+$};
+\node[pool, below=4mm of sB, fill=white] (b4) {ReLU};
+\node[dato, below=of b4] (yB) {$H(x) = F(x) + x$};
+\draw[thick] (xB) -- (bif); \draw[flecha] (bif) -- (b1); \draw[flecha] (b1) -- (b2); \draw[flecha] (b2) -- (b3);
+\draw[flecha] (b3) -- (sB) node[midway, right, etq] {$F(x)$};
+\draw[flecha] (sB) -- (b4); \draw[flecha] (b4) -- (yB);
+\draw[atajo] (bif) -| ([xshift=9mm]b1.east) |- (sB.east)
+  node[pos=0.25, right, etq, text=ResColor] {atajo\\identidad\\$x$};
+\fill (bif) circle (1.3pt);
+\draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick]
+  ([xshift=-3mm]b1.north west) -- ([xshift=-3mm]b3.south west)
+  node[midway, left=8pt, etq] {sólo aprenden\\la corrección\\$F(x) = H(x) - x$};
+
+\node[nota, text width=13.5cm, anchor=north] at (3.8,-8.6)
+  {Si un bloque no aporta nada, en la red plana sus capas tienen que aprender a copiar la entrada,
+   lo cual es difícil; en la red residual basta con que $F(x) \approx 0$. Además, en la retropropagación
+   el gradiente pasa directo por la suma: $\partial H / \partial x = \partial F / \partial x + I$.};
+
+\end{tikzpicture}
+\end{document}

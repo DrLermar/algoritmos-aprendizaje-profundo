@@ -1,0 +1,85 @@
+\documentclass[border=10pt, tikz]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usetikzlibrary{positioning,calc,fit,backgrounds,arrows.meta,decorations.pathreplacing}
+
+\def\ConvColor{rgb:yellow,5;red,2.5;white,5}
+\def\ConvReluColor{rgb:yellow,5;red,5;white,5}
+\def\PoolColor{rgb:red,1;black,0.3}
+\def\FcColor{rgb:blue,5;red,2.5;white,5}
+\def\SoftmaxColor{rgb:magenta,5;black,7}
+\def\InColor{rgb:black,1;white,6}
+\colorlet{PoolC}{rgb:red,1;black,0.3}
+\colorlet{ResColor}{blue!45!black}
+\colorlet{ProyColor}{red!70!black}
+\colorlet{MultiColor}{green!25!white}
+\colorlet{MultiBandColor}{green!50!black}
+
+\begin{document}
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  capa/.style={draw, rounded corners=2pt, fill=\ConvReluColor, minimum width=3.9cm,
+               minimum height=8mm, align=center, font=\small},
+  capab/.style={capa, fill=\ConvColor},
+  pool/.style={capa, fill=PoolC!45, },
+  op/.style={draw, rounded corners=2pt, fill=MultiColor, minimum width=3.9cm,
+             minimum height=7mm, align=center, font=\small},
+  dato/.style={align=center, font=\small\itshape},
+  suma/.style={circle, draw, fill=white, inner sep=0pt, minimum size=6mm, font=\large},
+  flecha/.style={-{Stealth[length=2.6mm]}, thick},
+  atajo/.style={-{Stealth[length=2.6mm]}, very thick, draw=ResColor, rounded corners=6pt},
+  atajoproy/.style={-{Stealth[length=2.6mm]}, very thick, draw=ProyColor, rounded corners=6pt},
+  titulo/.style={font=\large\bfseries, align=center},
+  subt/.style={font=\small, align=center, text=black!70},
+  nota/.style={font=\small\itshape, align=left, text=black!75},
+  etq/.style={font=\footnotesize, align=left},
+]
+
+% ---------------- bloque identidad
+\node[titulo] (tA) at (0,0) {Bloque \textit{bottleneck} con atajo identidad};
+\node[subt, below=1mm of tA] (sA) {(bloques 2 en adelante de cada etapa; ej. conv2\_2)};
+\node[dato, below=4mm of sA] (xA) {entrada $x$: 56$\times$56$\times$256};
+\coordinate[below=3mm of xA] (bA);
+\node[capa, below=8mm of xA] (a1) {Conv 1$\times$1, 64 + BN + ReLU};
+\node[capa, below=4mm of a1] (a2) {Conv 3$\times$3, 64 + BN + ReLU};
+\node[capab, below=4mm of a2] (a3) {Conv 1$\times$1, 256 + BN};
+\node[suma, below=6mm of a3] (sA2) {$+$};
+\node[pool, below=4mm of sA2, fill=white, minimum width=2cm] (rA) {ReLU};
+\node[dato, below=4mm of rA] (yA) {salida: 56$\times$56$\times$256};
+\draw[thick] (xA) -- (bA); \draw[flecha] (bA) -- (a1); \draw[flecha] (a1) -- (a2); \draw[flecha] (a2) -- (a3);
+\draw[flecha] (a3) -- (sA2); \draw[flecha] (sA2) -- (rA); \draw[flecha] (rA) -- (yA);
+\fill (bA) circle (1.3pt);
+\draw[atajo] (bA) -| ([xshift=9mm]a2.east) |- (sA2.east) node[pos=0.25, right, etq, text=ResColor] {identidad\\(0 parámetros)};
+\node[etq, left=3mm of a1, text=black!70] {reduce\\256$\rightarrow$64};
+\node[etq, left=3mm of a2, text=black!70] {procesa\\en 64 canales};
+\node[etq, left=3mm of a3, text=black!70] {expande\\64$\rightarrow$256};
+
+% ---------------- bloque con proyeccion
+\node[titulo] (tB) at (9.2,0) {Bloque \textit{bottleneck} con proyección};
+\node[subt, below=1mm of tB] (sB) {(primer bloque de cada etapa; ej. conv3\_1)};
+\node[dato, below=4mm of sB] (xB) {entrada $x$: 56$\times$56$\times$256};
+\coordinate[below=3mm of xB] (bB);
+\node[capa, below=8mm of xB] (b1) {Conv 1$\times$1, 128, \textbf{/2} + BN + ReLU};
+\node[capa, below=4mm of b1] (b2) {Conv 3$\times$3, 128 + BN + ReLU};
+\node[capab, below=4mm of b2] (b3) {Conv 1$\times$1, 512 + BN};
+\node[suma, below=6mm of b3] (sB2) {$+$};
+\node[pool, below=4mm of sB2, fill=white, minimum width=2cm] (rB) {ReLU};
+\node[dato, below=4mm of rB] (yB) {salida: 28$\times$28$\times$512};
+\node[capab, minimum width=2.4cm, right=12mm of b2, font=\footnotesize, draw=ProyColor, very thick] (pB)
+  {Conv 1$\times$1, 512,\\\textbf{/2} + BN};
+\draw[thick] (xB) -- (bB); \draw[flecha] (bB) -- (b1); \draw[flecha] (b1) -- (b2); \draw[flecha] (b2) -- (b3);
+\draw[flecha] (b3) -- (sB2); \draw[flecha] (sB2) -- (rB); \draw[flecha] (rB) -- (yB);
+\fill (bB) circle (1.3pt);
+\draw[atajoproy] (bB) -| (pB.north);
+\draw[atajoproy] (pB.south) |- (sB2.east);
+\node[etq, text=ProyColor, right=1mm of pB.north east, anchor=south west] {proyección:\\iguala canales\\y tamaño};
+
+\node[nota, text width=16cm, anchor=north] at (4.6,-10.0)
+  {La suma $F(x)+x$ exige que ambos tensores tengan la misma forma. Cuando la etapa cambia
+   el número de canales (256$\rightarrow$512) y reduce el tamaño (56$\rightarrow$28), el atajo usa una
+   Conv 1$\times$1 con paso 2 (opción B del artículo). En Keras (\texttt{tf.keras.applications.ResNet50})
+   el paso 2 va en la primera 1$\times$1, como en el artículo original.};
+
+\end{tikzpicture}
+\end{document}

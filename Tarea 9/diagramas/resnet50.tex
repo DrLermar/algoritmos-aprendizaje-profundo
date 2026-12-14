@@ -1,0 +1,157 @@
+\documentclass[border=12pt, tikz]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{import}
+\subimport{layers/}{init}
+\usetikzlibrary{positioning,3d,calc}
+
+\def\ConvColor{rgb:yellow,5;red,2.5;white,5}
+\def\ConvReluColor{rgb:yellow,5;red,5;white,5}
+\def\PoolColor{rgb:red,1;black,0.3}
+\def\FcColor{rgb:blue,5;red,2.5;white,5}
+\def\SoftmaxColor{rgb:magenta,5;black,7}
+\def\InColor{rgb:black,1;white,6}
+\colorlet{PoolC}{rgb:red,1;black,0.3}
+\colorlet{ResColor}{blue!45!black}
+\colorlet{ProyColor}{red!70!black}
+\colorlet{MultiColor}{green!25!white}
+\colorlet{MultiBandColor}{green!50!black}
+
+\begin{document}
+\begin{tikzpicture}
+\tikzstyle{connection}=[ultra thick,draw=\edgecolor,opacity=0.7,-{Stealth[length=3mm]}]
+\tikzstyle{atajo}=[ultra thick,draw=ResColor,-{Stealth[length=3mm]},rounded corners=4pt]
+\tikzstyle{atajoproy}=[ultra thick,draw=ProyColor,dashed,-{Stealth[length=3mm]},rounded corners=4pt]
+\tikzstyle{suma}=[circle,draw=black,fill=white,inner sep=0pt,minimum size=6.5mm,font=\Large\bfseries,thick]
+\tikzstyle{etqcap}=[anchor=north, font=\huge\bfseries, align=center, text width=5.2cm]
+\tikzstyle{etqsub}=[anchor=north, font=\LARGE, align=center, text width=5.2cm]
+\tikzstyle{conector}=[circle, draw=\edgecolor, ultra thick, fill=white, font=\LARGE\bfseries, minimum size=9mm, inner sep=0pt]
+\tikzstyle{nota}=[anchor=north west, font=\LARGE\itshape, align=left]
+\tikzstyle{titulo}=[anchor=west, font=\Huge\bfseries]
+\tikzstyle{resumen}=[anchor=west, font=\LARGE]
+\pic[shift={(0,0,0)}] at (0.0,0.0,0) {Box={name=rin, caption=, xlabel={{"",""}}, zlabel=224, fill=\InColor, opacity=0.75, height=44, width={1}, depth=26.4}};
+\node[etqcap] at (0.1,-6.2) {Entrada};
+\node[etqsub] at (0.1,-7.2) {224$\times$224$\times$3};
+\pic[shift={(0,0,0)}] at (3.2,0.0,0) {RightBandedBox={name=rc1, caption=, xlabel={{"",""}}, zlabel=112, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=40, width={3}, depth=24.0}};
+\draw[connection] (rin-east) -- (rc1-west);
+\node[etqcap] at (3.5,-6.2) {conv1};
+\node[etqsub] at (3.5,-7.2) {7$\times$7, 64, /2\\112$\times$112};
+\pic[shift={(0,0,0)}] at (6.4,0.0,0) {Box={name=rmp, caption=, xlabel={{"",""}}, zlabel=, fill=\PoolColor, opacity=0.5, height=30, width={1.2}, depth=18.0}};
+\draw[connection] (rc1-east) -- (rmp-west);
+\node[etqcap] at (6.5,-6.2) {MaxPool};
+\node[etqsub] at (6.5,-7.2) {3$\times$3, /2\\56$\times$56};
+\pic[shift={(0,0,0)}] at (9.04,0.0,0) {RightBandedBox={name=rs0b0, caption=, xlabel={{"","","",""}}, zlabel=56, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=30, width={1.0,1.0,2.6}, depth=18.0}};
+\node[suma] (rsum00) at (10.709999999999999,0.0,0) {$+$};
+\draw[connection] (rmp-east) -- (rs0b0-west);
+\draw[connection] (rs0b0-east) -- (rsum00);
+\draw[atajoproy] (7.540000000000001,0.0,0) -- (7.540000000000001,3.8,0) -- (10.709999999999999,3.8,0) -- (rsum00.north);
+\pic[shift={(0,0,0)}] at (11.659999999999998,0.0,0) {RightBandedBox={name=rs0b1, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=30, width={1.0,1.0,2.6}, depth=18.0}};
+\node[suma] (rsum01) at (13.329999999999998,0.0,0) {$+$};
+\draw[connection] (rsum00.east) -- (rs0b1-west);
+\draw[connection] (rs0b1-east) -- (rsum01);
+\draw[atajo] (11.159999999999998,0.0,0) -- (11.159999999999998,3.8,0) -- (13.329999999999998,3.8,0) -- (rsum01.north);
+\pic[shift={(0,0,0)}] at (14.279999999999998,0.0,0) {RightBandedBox={name=rs0b2, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=30, width={1.0,1.0,2.6}, depth=18.0}};
+\node[suma] (rsum02) at (15.949999999999998,0.0,0) {$+$};
+\draw[connection] (rsum01.east) -- (rs0b2-west);
+\draw[connection] (rs0b2-east) -- (rsum02);
+\draw[atajo] (13.779999999999998,0.0,0) -- (13.779999999999998,3.8,0) -- (15.949999999999998,3.8,0) -- (rsum02.north);
+\node[etqcap] at (12.869999999999997,-6.2) {conv2\_x};
+\node[etqsub] at (12.869999999999997,-7.2) {3 bloques\\56$\times$56$\times$256};
+\pic[shift={(0,0,0)}] at (17.399999999999995,0.0,0) {RightBandedBox={name=rs1b0, caption=, xlabel={{"","","",""}}, zlabel=28, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=23, width={1.3,1.3,3.2}, depth=13.8}};
+\node[suma] (rsum10) at (19.309999999999995,0.0,0) {$+$};
+\draw[connection] (rsum02.east) -- (rs1b0-west);
+\draw[connection] (rs1b0-east) -- (rsum10);
+\draw[atajoproy] (16.4,0.0,0) -- (16.4,3.1000000000000005,0) -- (19.309999999999995,3.1000000000000005,0) -- (rsum10.north);
+\pic[shift={(0,0,0)}] at (20.259999999999994,0.0,0) {RightBandedBox={name=rs1b1, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=23, width={1.3,1.3,3.2}, depth=13.8}};
+\node[suma] (rsum11) at (22.169999999999995,0.0,0) {$+$};
+\draw[connection] (rsum10.east) -- (rs1b1-west);
+\draw[connection] (rs1b1-east) -- (rsum11);
+\draw[atajo] (19.759999999999994,0.0,0) -- (19.759999999999994,3.1000000000000005,0) -- (22.169999999999995,3.1000000000000005,0) -- (rsum11.north);
+\pic[shift={(0,0,0)}] at (23.119999999999994,0.0,0) {RightBandedBox={name=rs1b2, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=23, width={1.3,1.3,3.2}, depth=13.8}};
+\node[suma] (rsum12) at (25.029999999999994,0.0,0) {$+$};
+\draw[connection] (rsum11.east) -- (rs1b2-west);
+\draw[connection] (rs1b2-east) -- (rsum12);
+\draw[atajo] (22.619999999999994,0.0,0) -- (22.619999999999994,3.1000000000000005,0) -- (25.029999999999994,3.1000000000000005,0) -- (rsum12.north);
+\pic[shift={(0,0,0)}] at (25.979999999999993,0.0,0) {RightBandedBox={name=rs1b3, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=23, width={1.3,1.3,3.2}, depth=13.8}};
+\node[suma] (rsum13) at (27.889999999999993,0.0,0) {$+$};
+\draw[connection] (rsum12.east) -- (rs1b3-west);
+\draw[connection] (rs1b3-east) -- (rsum13);
+\draw[atajo] (25.479999999999993,0.0,0) -- (25.479999999999993,3.1000000000000005,0) -- (27.889999999999993,3.1000000000000005,0) -- (rsum13.north);
+\node[etqcap] at (23.019999999999992,-6.2) {conv3\_x};
+\node[etqsub] at (23.019999999999992,-7.2) {4 bloques\\28$\times$28$\times$512};
+\node[conector] (rcA) at (29.639999999999993,0.0,0) {A};
+\draw[connection] (rsum13.east) -- (rcA.west);
+\node[conector] (rcB) at (0.5,-15.0,0) {A};
+\pic[shift={(0,0,0)}] at (2.7,-15.0,0) {RightBandedBox={name=rs2b0, caption=, xlabel={{"","","",""}}, zlabel=14, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=16, width={1.6,1.6,3.8}, depth=9.6}};
+\node[suma] (rsum20) at (4.8500000000000005,-15.0,0) {$+$};
+\draw[connection] (rcB.east) -- (rs2b0-west);
+\draw[connection] (rs2b0-east) -- (rsum20);
+\draw[atajoproy] (1.4,-15.0,0) -- (1.4,-12.6,0) -- (4.8500000000000005,-12.6,0) -- (rsum20.north);
+\pic[shift={(0,0,0)}] at (5.800000000000001,-15.0,0) {RightBandedBox={name=rs2b1, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=16, width={1.6,1.6,3.8}, depth=9.6}};
+\node[suma] (rsum21) at (7.950000000000001,-15.0,0) {$+$};
+\draw[connection] (rsum20.east) -- (rs2b1-west);
+\draw[connection] (rs2b1-east) -- (rsum21);
+\draw[atajo] (5.300000000000001,-15.0,0) -- (5.300000000000001,-12.6,0) -- (7.950000000000001,-12.6,0) -- (rsum21.north);
+\pic[shift={(0,0,0)}] at (8.9,-15.0,0) {RightBandedBox={name=rs2b2, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=16, width={1.6,1.6,3.8}, depth=9.6}};
+\node[suma] (rsum22) at (11.05,-15.0,0) {$+$};
+\draw[connection] (rsum21.east) -- (rs2b2-west);
+\draw[connection] (rs2b2-east) -- (rsum22);
+\draw[atajo] (8.4,-15.0,0) -- (8.4,-12.6,0) -- (11.05,-12.6,0) -- (rsum22.north);
+\pic[shift={(0,0,0)}] at (12.0,-15.0,0) {RightBandedBox={name=rs2b3, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=16, width={1.6,1.6,3.8}, depth=9.6}};
+\node[suma] (rsum23) at (14.15,-15.0,0) {$+$};
+\draw[connection] (rsum22.east) -- (rs2b3-west);
+\draw[connection] (rs2b3-east) -- (rsum23);
+\draw[atajo] (11.5,-15.0,0) -- (11.5,-12.6,0) -- (14.15,-12.6,0) -- (rsum23.north);
+\pic[shift={(0,0,0)}] at (15.1,-15.0,0) {RightBandedBox={name=rs2b4, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=16, width={1.6,1.6,3.8}, depth=9.6}};
+\node[suma] (rsum24) at (17.25,-15.0,0) {$+$};
+\draw[connection] (rsum23.east) -- (rs2b4-west);
+\draw[connection] (rs2b4-east) -- (rsum24);
+\draw[atajo] (14.6,-15.0,0) -- (14.6,-12.6,0) -- (17.25,-12.6,0) -- (rsum24.north);
+\pic[shift={(0,0,0)}] at (18.2,-15.0,0) {RightBandedBox={name=rs2b5, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=16, width={1.6,1.6,3.8}, depth=9.6}};
+\node[suma] (rsum25) at (20.349999999999998,-15.0,0) {$+$};
+\draw[connection] (rsum24.east) -- (rs2b5-west);
+\draw[connection] (rs2b5-east) -- (rsum25);
+\draw[atajo] (17.7,-15.0,0) -- (17.7,-12.6,0) -- (20.349999999999998,-12.6,0) -- (rsum25.north);
+\node[etqcap] at (11.899999999999999,-19.2) {conv4\_x};
+\node[etqsub] at (11.899999999999999,-20.2) {6 bloques\\14$\times$14$\times$1024};
+\pic[shift={(0,0,0)}] at (21.799999999999997,-15.0,0) {RightBandedBox={name=rs3b0, caption=, xlabel={{"","","",""}}, zlabel=7, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=10, width={1.9,1.9,4.4}, depth=6.0}};
+\node[suma] (rsum30) at (24.189999999999998,-15.0,0) {$+$};
+\draw[connection] (rsum25.east) -- (rs3b0-west);
+\draw[connection] (rs3b0-east) -- (rsum30);
+\draw[atajoproy] (20.799999999999997,-15.0,0) -- (20.799999999999997,-13.2,0) -- (24.189999999999998,-13.2,0) -- (rsum30.north);
+\pic[shift={(0,0,0)}] at (25.139999999999997,-15.0,0) {RightBandedBox={name=rs3b1, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=10, width={1.9,1.9,4.4}, depth=6.0}};
+\node[suma] (rsum31) at (27.529999999999998,-15.0,0) {$+$};
+\draw[connection] (rsum30.east) -- (rs3b1-west);
+\draw[connection] (rs3b1-east) -- (rsum31);
+\draw[atajo] (24.639999999999997,-15.0,0) -- (24.639999999999997,-13.2,0) -- (27.529999999999998,-13.2,0) -- (rsum31.north);
+\pic[shift={(0,0,0)}] at (28.479999999999997,-15.0,0) {RightBandedBox={name=rs3b2, caption=, xlabel={{"","","",""}}, zlabel=, fill=\ConvColor, bandfill=\ConvReluColor, opacity=0.75, height=10, width={1.9,1.9,4.4}, depth=6.0}};
+\node[suma] (rsum32) at (30.869999999999997,-15.0,0) {$+$};
+\draw[connection] (rsum31.east) -- (rs3b2-west);
+\draw[connection] (rs3b2-east) -- (rsum32);
+\draw[atajo] (27.979999999999997,-15.0,0) -- (27.979999999999997,-13.2,0) -- (30.869999999999997,-13.2,0) -- (rsum32.north);
+\node[etqcap] at (26.709999999999994,-19.2) {conv5\_x};
+\node[etqsub] at (26.709999999999994,-20.2) {3 bloques\\7$\times$7$\times$2048};
+\pic[shift={(0,0,0)}] at (32.31999999999999,-15.0,0) {Box={name=rgap, caption=, xlabel={{"",""}}, zlabel=2048, fill=\FcColor, opacity=0.8, height=2, width={2}, depth=34}};
+\draw[connection] (rsum32.east) -- (rgap-west);
+\node[etqcap] at (32.519999999999996,-19.2) {GAP};
+\node[etqsub] at (32.519999999999996,-20.2) {vector\\de 2048};
+\pic[shift={(0,0,0)}] at (37.11999999999999,-15.0,0) {Box={name=rfc, caption=, xlabel={{"",""}}, zlabel=1000, fill=\SoftmaxColor, opacity=0.8, height=2, width={2}, depth=16}};
+\draw[connection] (rgap-east) -- (rfc-west);
+\node[etqcap] at (37.31999999999999,-19.2) {FC + Softmax};
+\node[etqsub] at (37.31999999999999,-20.2) {1000 clases};
+\path[fill=\ConvReluColor, draw=black!60] (0,-23.2) rectangle ++(0.8,0.6);
+\node[anchor=west, font=\LARGE] at (1.3,-22.9) {Convolución + BatchNorm + ReLU (franja = activación)};
+\path[fill=\PoolColor, draw=black!60] (0,-24.4) rectangle ++(0.8,0.6);
+\node[anchor=west, font=\LARGE] at (1.3,-24.099999999999998) {MaxPooling};
+\node[suma] at (0.4,-25.299999999999997) {$+$};
+\node[anchor=west, font=\LARGE] at (1.3,-25.299999999999997) {Suma residual $F(x)+x$, seguida de ReLU};
+\draw[atajo] (17.4,-22.9) -- ++(1.0,0);
+\node[anchor=west, font=\LARGE] at (18.8,-22.9) {Atajo identidad (sin parámetros)};
+\draw[atajoproy] (17.4,-24.099999999999998) -- ++(1.0,0);
+\node[anchor=west, font=\LARGE] at (18.8,-24.099999999999998) {Atajo con proyección Conv 1$\times$1 + BN};
+\path[fill=\FcColor, draw=black!60] (17.5,-25.599999999999998) rectangle ++(0.8,0.6);
+\node[anchor=west, font=\LARGE] at (18.8,-25.299999999999997) {Global Average Pooling};
+\node[nota, text width=34cm] at (0,-27.2) {Cada caja de las etapas conv2--conv5 es un bloque \textit{bottleneck}: Conv 1$\times$1 (reduce) $\rightarrow$ 3$\times$3 $\rightarrow$ 1$\times$1 (expande $\times$4). El primer bloque de cada etapa usa el atajo con proyección; en conv3, conv4 y conv5 además reduce el tamaño a la mitad (/2). Capas con pesos: 1 + 16$\times$3 + 1 = 50. Parámetros: $\approx$25.6 millones.};
+
+\end{tikzpicture}
+\end{document}

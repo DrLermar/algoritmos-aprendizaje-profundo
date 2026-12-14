@@ -1,0 +1,109 @@
+\documentclass[border=10pt, tikz]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usetikzlibrary{positioning,calc,fit,backgrounds,arrows.meta,decorations.pathreplacing}
+
+\def\ConvColor{rgb:yellow,5;red,2.5;white,5}
+\def\ConvReluColor{rgb:yellow,5;red,5;white,5}
+\def\PoolColor{rgb:red,1;black,0.3}
+\def\FcColor{rgb:blue,5;red,2.5;white,5}
+\def\SoftmaxColor{rgb:magenta,5;black,7}
+\def\InColor{rgb:black,1;white,6}
+\colorlet{PoolC}{rgb:red,1;black,0.3}
+\colorlet{ResColor}{blue!45!black}
+\colorlet{ProyColor}{red!70!black}
+\colorlet{MultiColor}{green!25!white}
+\colorlet{MultiBandColor}{green!50!black}
+
+\begin{document}
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  capa/.style={draw, rounded corners=2pt, fill=\ConvReluColor, minimum width=3.9cm,
+               minimum height=8mm, align=center, font=\small},
+  capab/.style={capa, fill=\ConvColor},
+  pool/.style={capa, fill=PoolC!45, },
+  op/.style={draw, rounded corners=2pt, fill=MultiColor, minimum width=3.9cm,
+             minimum height=7mm, align=center, font=\small},
+  dato/.style={align=center, font=\small\itshape},
+  suma/.style={circle, draw, fill=white, inner sep=0pt, minimum size=6mm, font=\large},
+  flecha/.style={-{Stealth[length=2.6mm]}, thick},
+  atajo/.style={-{Stealth[length=2.6mm]}, very thick, draw=ResColor, rounded corners=6pt},
+  atajoproy/.style={-{Stealth[length=2.6mm]}, very thick, draw=ProyColor, rounded corners=6pt},
+  titulo/.style={font=\large\bfseries, align=center},
+  subt/.style={font=\small, align=center, text=black!70},
+  nota/.style={font=\small\itshape, align=left, text=black!75},
+  etq/.style={font=\footnotesize, align=left},
+]
+
+\tikzset{ruta/.style={capa, minimum width=2.25cm, minimum height=7mm, font=\footnotesize}}
+% ================= bloque multirruta (clase)
+\node[titulo] (tA) at (5.2,0) {Bloque multirruta (notebook de manzanas)};
+\node[subt, below=1mm of tA] (sA) {ancho: 5 rutas en paralelo que se \textbf{concatenan}};
+\node[dato, below=4mm of sA] (xA) {entrada $x$};
+\coordinate (aA) at ($(xA.south)+(0,-0.15)$);
+\coordinate (bA) at ($(xA.south)+(0,-0.55)$);
+% rutas
+\node[ruta] (r1) at (0.0,-3.0) {Conv 1$\times$1};
+\node[ruta] (r2a) at (2.6,-3.0) {Conv 1$\times$1};
+\node[ruta, below=2mm of r2a] (r2b) {Conv 3$\times$3};
+\node[ruta] (r3a) at (5.2,-3.0) {Conv 1$\times$1};
+\node[ruta, below=2mm of r3a] (r3b) {Conv 3$\times$3};
+\node[ruta, below=2mm of r3b] (r3c) {Conv 3$\times$3};
+\node[ruta] (r4) at (7.8,-3.0) {Conv 3$\times$3\\dilatación 2};
+\node[ruta, fill=PoolC!45] (r5a) at (10.4,-3.0) {AvgPool 3$\times$3};
+\node[ruta, below=2mm of r5a] (r5b) {Conv 1$\times$1};
+\foreach \n in {r1,r2a,r3a,r4,r5a} { \draw[flecha] (bA -| \n) -- (\n.north); }
+\draw[thick] (xA.south) -- (bA);
+\draw[thick] (r1.north |- bA) -- (r5a.north |- bA);
+\draw[flecha] (r2a) -- (r2b); \draw[flecha] (r3a) -- (r3b); \draw[flecha] (r3b) -- (r3c); \draw[flecha] (r5a) -- (r5b);
+\node[op, minimum width=12.6cm] (cat) at (5.2,-6.1) {Concatenate (5 rutas $\times$ $f$ canales)};
+\foreach \n in {r1,r2b,r3c,r4,r5b} { \draw[flecha] (\n.south) -- (\n.south |- cat.north); }
+\foreach \i/\t in {r1/puntual, r2b/textura 3$\times$3, r3c/contexto $\approx$5$\times$5, r4/contexto amplio, r5b/vecindad suavizada}
+  { \node[etq, text=black!65, font=\scriptsize, fill=white, inner sep=1pt, anchor=north] at ($(\i.south |- r3c.south)+(0,-0.12)$) {\t}; }
+\node[capab, below=6mm of cat] (pA) {Conv 1$\times$1 (proyección) + BN};
+\node[suma, below=6mm of pA] (sA2) {$+$};
+\node[pool, below=4mm of sA2, fill=white, minimum width=2cm] (rA) {ReLU};
+\node[op, below=4mm of rA, minimum width=3.2cm] (se) {Atención SE};
+\node[dato, below=4mm of se] (yA) {salida};
+\draw[flecha] (cat) -- (pA); \draw[flecha] (pA) -- (sA2); \draw[flecha] (sA2) -- (rA); \draw[flecha] (rA) -- (se); \draw[flecha] (se) -- (yA);
+\node[capab, minimum width=2.6cm, font=\footnotesize, draw=ProyColor, very thick] (pjA) at (11.9,-8.0)
+  {Conv 1$\times$1 + BN\\(si cambian canales)};
+\fill (aA) circle (1.3pt);
+\draw[atajoproy] (aA) -| ([xshift=6mm]r5a.east) |- (pjA.north) ;
+\draw[atajoproy] (pjA.south) |- (sA2.east);
+\node[etq, text=ProyColor, font=\footnotesize] at (12.85,-4.4) {atajo};
+
+% ================= bottleneck ResNet50
+\node[titulo] (tB) at (17.2,0) {Bloque \textit{bottleneck} (ResNet50)};
+\node[subt, below=1mm of tB] (sB) {profundo: 1 ruta que se \textbf{suma} al atajo};
+\node[dato, below=4mm of sB] (xB) {entrada $x$};
+\coordinate (bB) at ($(xB.south)+(0,-0.35)$);
+\node[capa] (b1) at (17.2,-3.0) {Conv 1$\times$1 (reduce) + BN + ReLU};
+\node[capa, below=3mm of b1] (b2) {Conv 3$\times$3 + BN + ReLU};
+\node[capab] (b3) at (17.2,-7.1) {Conv 1$\times$1 (expande) + BN};
+\node[suma] (sB2) at (sA2 -| b3) {$+$};
+\node[pool, fill=white, minimum width=2cm] (rB) at (rA -| b3) {ReLU};
+\node[dato] (yB) at (yA -| b3) {salida};
+\draw[thick] (xB.south) -- (bB); \draw[flecha] (bB) -- (b1); \draw[flecha] (b1) -- (b2); \draw[flecha] (b2) -- (b3);
+\draw[flecha] (b3) -- (sB2); \draw[flecha] (sB2) -- (rB); \draw[flecha] (rB) -- (yB);
+\fill (bB) circle (1.3pt);
+\draw[atajo] (bB) -| ([xshift=8mm]b1.east) |- (sB2.east) node[pos=0.25, right, etq, text=ResColor] {atajo\\(identidad o\\proyección 1$\times$1)};
+
+% ================= parte comun
+\begin{scope}[on background layer]
+  \node[draw=MultiBandColor, dashed, very thick, rounded corners=6pt, fill=MultiColor!40, inner sep=6pt,
+        fit=(pA) (sA2) (rA) (pjA)] (fA) {};
+  \node[draw=MultiBandColor, dashed, very thick, rounded corners=6pt, fill=MultiColor!40, inner sep=6pt,
+        fit=(b3) (sB2) (rB)] (fB) {};
+\end{scope}
+\node[etq, text=MultiBandColor, font=\small\bfseries, anchor=east] at ([xshift=-2mm]fA.west) {misma idea:\\proyección 1$\times$1,\\suma residual\\y ReLU};
+\node[etq, text=MultiBandColor, font=\small\bfseries, anchor=west] at ([xshift=2mm]fB.east |- sB2) {};
+
+\node[nota, text width=21cm, anchor=north] at (9.2,-13.2)
+  {El bloque de clase toma de ResNet su parte final (recuadros verdes): reducir con una Conv 1$\times$1 + BN,
+   sumar el atajo y aplicar ReLU. Lo que cambia es la parte de arriba: ResNet usa una sola ruta y gana capacidad
+   apilando 16 bloques; el multirruta procesa varias escalas a la vez y agrega atención SE al final.};
+
+\end{tikzpicture}
+\end{document}

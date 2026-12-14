@@ -1,0 +1,17 @@
+DIAGRAMAS DE LA INVESTIGACION RESNET50
+
+  plano_vs_residual.pdf        Figura 1: bloque plano (VGG) vs bloque residual
+  bottleneck.pdf               Figura 2: bottleneck con atajo identidad y con proyeccion
+  resnet50.pdf                 Figura 3: arquitectura completa de ResNet50
+  vgg16_vs_resnet50.pdf        Figura 4: VGG16 y ResNet50 a la misma escala
+  multirruta_vs_bottleneck.pdf Figura 5: bloque multirruta de clase vs bottleneck
+
+Los PDF son vectoriales (para LaTeX: \includegraphics[width=\linewidth]{diagramas/resnet50.pdf}).
+Las mismas figuras en PNG estan en la carpeta figuras/ junto al markdown.
+
+MODIFICARLOS
+  1. Edita generar_diagramas.py (cada figura es una funcion).
+  2. python generar_diagramas.py
+  3. pdflatex resnet50.tex   (o el que hayas cambiado; las figuras 3D necesitan la carpeta layers/)
+
+La carpeta layers/ viene de PlotNeuralNet (https://github.com/HarisIqbal88/PlotNeuralNet, licencia MIT).
