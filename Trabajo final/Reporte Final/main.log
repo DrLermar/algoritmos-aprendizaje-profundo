@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025/Debian) (preloaded format=pdflatex 2026.12.12)  12 DEC 2026 19:33
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (TeX Live 2025/Debian) (preloaded format=pdflatex 2026.12.12)  13 DEC 2026 20:31
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -543,99 +543,99 @@ File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 
 {/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}{/usr/share/texmf/fonts/enc/dvips/lm/lm-ec.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-mathsy.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-rm.enc}]
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <10.95> on input line 111.
-
-Underfull \hbox (badness 10000) in paragraph at lines 122--122
-[]|\T1/lmr/m/n/10 80$ $%
- []
-
-LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 133.
-(/usr/share/texmf/tex/latex/lm/ts1lmr.fd
+(Font)              <10.95> on input line 80.
+ [2] [3] [4] [5]
+LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 131.
+ (/usr/share/texmf/tex/latex/lm/ts1lmr.fd
 File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
-) [2] [3{/usr/share/texmf/fonts/enc/dvips/lm/lm-ts1.enc}] [4]
-<figuras/diagramas/cnn_articulo.pdf, id=151, 767.0858pt x 578.47318pt>
+) [6] [7{/usr/share/texmf/fonts/enc/dvips/lm/lm-ts1.enc}]
+<figuras/diagramas/cnn_articulo.pdf, id=377, 767.0858pt x 578.47318pt>
 File: figuras/diagramas/cnn_articulo.pdf Graphic file (type pdf)
 <use figuras/diagramas/cnn_articulo.pdf>
 Package pdftex.def Info: figuras/diagramas/cnn_articulo.pdf  used on input line 166.
-(pdftex.def)             Requested size: 330.42041pt x 249.17996pt.
-<figuras/diagramas/vgg16.pdf, id=162, 843.59564pt x 567.94582pt>
+(pdftex.def)             Requested size: 354.02342pt x 266.97475pt.
+ [8]
+<figuras/diagramas/vgg16.pdf, id=395, 843.59564pt x 567.94582pt>
 File: figuras/diagramas/vgg16.pdf Graphic file (type pdf)
 <use figuras/diagramas/vgg16.pdf>
 Package pdftex.def Info: figuras/diagramas/vgg16.pdf  used on input line 170.
-(pdftex.def)             Requested size: 306.81741pt x 206.56621pt.
- [5 <./figuras/diagramas/cnn_articulo.pdf> <./figuras/diagramas/vgg16.pdf>]
-<figuras/diagramas/efficientnet.pdf, id=410, 1023.82597pt x 523.34523pt>
+(pdftex.def)             Requested size: 354.02342pt x 238.34496pt.
+ [9 <./figuras/diagramas/cnn_articulo.pdf> <./figuras/diagramas/vgg16.pdf>]
+<figuras/diagramas/efficientnet.pdf, id=643, 1023.82597pt x 523.34523pt>
 File: figuras/diagramas/efficientnet.pdf Graphic file (type pdf)
 <use figuras/diagramas/efficientnet.pdf>
 Package pdftex.def Info: figuras/diagramas/efficientnet.pdf  used on input line 174.
-(pdftex.def)             Requested size: 330.42041pt x 168.89532pt.
-<figuras/diagramas/hibrido.pdf, id=414, 935.34343pt x 728.57693pt>
+(pdftex.def)             Requested size: 354.02342pt x 180.96156pt.
+ [10 <./figuras/diagramas/efficientnet.pdf>]
+<figuras/diagramas/hibrido.pdf, id=800, 935.34343pt x 728.57693pt>
 File: figuras/diagramas/hibrido.pdf Graphic file (type pdf)
 <use figuras/diagramas/hibrido.pdf>
 Package pdftex.def Info: figuras/diagramas/hibrido.pdf  used on input line 178.
-(pdftex.def)             Requested size: 354.02342pt x 275.7615pt.
- [6 <./figuras/diagramas/efficientnet.pdf>] [7 <./figuras/diagramas/hibrido.pdf>] [8]
-<figuras/resultados/comparacion_modelos.png, id=765, 794.97pt x 433.62pt>
+(pdftex.def)             Requested size: 448.42822pt x 349.30162pt.
+ [11 <./figuras/diagramas/hibrido.pdf>] [12]
+<figuras/resultados/comparacion_modelos.png, id=1002, 794.97pt x 433.62pt>
 File: figuras/resultados/comparacion_modelos.png Graphic file (type png)
 <use figuras/resultados/comparacion_modelos.png>
-Package pdftex.def Info: figuras/resultados/comparacion_modelos.png  used on input line 238.
+Package pdftex.def Info: figuras/resultados/comparacion_modelos.png  used on input line 246.
 (pdftex.def)             Requested size: 401.22942pt x 218.86058pt.
- [9 <./figuras/resultados/comparacion_modelos.png>] [10]
-Overfull \hbox (1.8371pt too wide) in paragraph at lines 280--291
- [][] 
- []
-
-<figuras/resultados/VGG16_acc.png, id=784, 722.7pt x 433.62pt>
+ [13] [14 <./figuras/resultados/comparacion_modelos.png>] [15]
+<figuras/resultados/VGG16_acc.png, id=1034, 722.7pt x 433.62pt>
 File: figuras/resultados/VGG16_acc.png Graphic file (type png)
 <use figuras/resultados/VGG16_acc.png>
-Package pdftex.def Info: figuras/resultados/VGG16_acc.png  used on input line 295.
+Package pdftex.def Info: figuras/resultados/VGG16_acc.png  used on input line 303.
 (pdftex.def)             Requested size: 226.57297pt x 135.9426pt.
-<figuras/resultados/EfficientNetB0_acc.png, id=785, 722.7pt x 433.62pt>
+<figuras/resultados/EfficientNetB0_acc.png, id=1035, 722.7pt x 433.62pt>
 File: figuras/resultados/EfficientNetB0_acc.png Graphic file (type png)
 <use figuras/resultados/EfficientNetB0_acc.png>
-Package pdftex.def Info: figuras/resultados/EfficientNetB0_acc.png  used on input line 296.
+Package pdftex.def Info: figuras/resultados/EfficientNetB0_acc.png  used on input line 304.
 (pdftex.def)             Requested size: 226.57297pt x 135.9426pt.
-<figuras/resultados/Hibrido_VGG16_EfficientNet_acc.png, id=786, 722.7pt x 433.62pt>
+<figuras/resultados/Hibrido_VGG16_EfficientNet_acc.png, id=1036, 722.7pt x 433.62pt>
 File: figuras/resultados/Hibrido_VGG16_EfficientNet_acc.png Graphic file (type png)
 <use figuras/resultados/Hibrido_VGG16_EfficientNet_acc.png>
-Package pdftex.def Info: figuras/resultados/Hibrido_VGG16_EfficientNet_acc.png  used on input line 297.
+Package pdftex.def Info: figuras/resultados/Hibrido_VGG16_EfficientNet_acc.png  used on input line 305.
 (pdftex.def)             Requested size: 226.57297pt x 135.9426pt.
-<figuras/resultados/CNN_Articulo_acc.png, id=787, 722.7pt x 433.62pt>
+<figuras/resultados/CNN_Articulo_acc.png, id=1037, 722.7pt x 433.62pt>
 File: figuras/resultados/CNN_Articulo_acc.png Graphic file (type png)
 <use figuras/resultados/CNN_Articulo_acc.png>
-Package pdftex.def Info: figuras/resultados/CNN_Articulo_acc.png  used on input line 298.
+Package pdftex.def Info: figuras/resultados/CNN_Articulo_acc.png  used on input line 306.
 (pdftex.def)             Requested size: 226.57297pt x 135.9426pt.
-<figuras/resultados/CNN_Articulo_protocolo_proyecto_acc.png, id=788, 722.7pt x 433.62pt>
+<figuras/resultados/CNN_Articulo_protocolo_proyecto_acc.png, id=1038, 722.7pt x 433.62pt>
 File: figuras/resultados/CNN_Articulo_protocolo_proyecto_acc.png Graphic file (type png)
 <use figuras/resultados/CNN_Articulo_protocolo_proyecto_acc.png>
-Package pdftex.def Info: figuras/resultados/CNN_Articulo_protocolo_proyecto_acc.png  used on input line 299.
+Package pdftex.def Info: figuras/resultados/CNN_Articulo_protocolo_proyecto_acc.png  used on input line 307.
 (pdftex.def)             Requested size: 226.57297pt x 135.9426pt.
-<figuras/resultados/VGG16_loss.png, id=789, 722.7pt x 433.62pt>
+<figuras/resultados/VGG16_loss.png, id=1039, 722.7pt x 433.62pt>
 File: figuras/resultados/VGG16_loss.png Graphic file (type png)
 <use figuras/resultados/VGG16_loss.png>
-Package pdftex.def Info: figuras/resultados/VGG16_loss.png  used on input line 306.
+Package pdftex.def Info: figuras/resultados/VGG16_loss.png  used on input line 314.
 (pdftex.def)             Requested size: 226.57297pt x 135.9426pt.
-<figuras/resultados/EfficientNetB0_loss.png, id=790, 722.7pt x 433.62pt>
+<figuras/resultados/EfficientNetB0_loss.png, id=1040, 722.7pt x 433.62pt>
 File: figuras/resultados/EfficientNetB0_loss.png Graphic file (type png)
 <use figuras/resultados/EfficientNetB0_loss.png>
-Package pdftex.def Info: figuras/resultados/EfficientNetB0_loss.png  used on input line 307.
+Package pdftex.def Info: figuras/resultados/EfficientNetB0_loss.png  used on input line 315.
 (pdftex.def)             Requested size: 226.57297pt x 135.9426pt.
-<figuras/resultados/Hibrido_VGG16_EfficientNet_loss.png, id=791, 722.7pt x 433.62pt>
+<figuras/resultados/Hibrido_VGG16_EfficientNet_loss.png, id=1041, 722.7pt x 433.62pt>
 File: figuras/resultados/Hibrido_VGG16_EfficientNet_loss.png Graphic file (type png)
 <use figuras/resultados/Hibrido_VGG16_EfficientNet_loss.png>
-Package pdftex.def Info: figuras/resultados/Hibrido_VGG16_EfficientNet_loss.png  used on input line 308.
+Package pdftex.def Info: figuras/resultados/Hibrido_VGG16_EfficientNet_loss.png  used on input line 316.
 (pdftex.def)             Requested size: 226.57297pt x 135.9426pt.
-<figuras/resultados/CNN_Articulo_loss.png, id=792, 722.7pt x 433.62pt>
+<figuras/resultados/CNN_Articulo_loss.png, id=1042, 722.7pt x 433.62pt>
 File: figuras/resultados/CNN_Articulo_loss.png Graphic file (type png)
 <use figuras/resultados/CNN_Articulo_loss.png>
-Package pdftex.def Info: figuras/resultados/CNN_Articulo_loss.png  used on input line 309.
+Package pdftex.def Info: figuras/resultados/CNN_Articulo_loss.png  used on input line 317.
 (pdftex.def)             Requested size: 226.57297pt x 135.9426pt.
-<figuras/resultados/CNN_Articulo_protocolo_proyecto_loss.png, id=793, 722.7pt x 433.62pt>
+<figuras/resultados/CNN_Articulo_protocolo_proyecto_loss.png, id=1043, 722.7pt x 433.62pt>
 File: figuras/resultados/CNN_Articulo_protocolo_proyecto_loss.png Graphic file (type png)
 <use figuras/resultados/CNN_Articulo_protocolo_proyecto_loss.png>
-Package pdftex.def Info: figuras/resultados/CNN_Articulo_protocolo_proyecto_loss.png  used on input line 310.
+Package pdftex.def Info: figuras/resultados/CNN_Articulo_protocolo_proyecto_loss.png  used on input line 318.
 (pdftex.def)             Requested size: 226.57297pt x 135.9426pt.
-[11] [12 <./figuras/resultados/VGG16_acc.png> <./figuras/resultados/EfficientNetB0_acc.png> <./figuras/resultados/Hibrido_VGG16_EfficientNet_acc.png> <./figuras/resultados/CNN_Articulo_acc.png> <./figuras/resultados/CNN_Articulo_protocolo_proyecto_acc.png>] [13 <./figuras/resultados/VGG16_loss.png> <./figuras/resultados/EfficientNetB0_loss.png> <./figuras/resultados/Hibrido_VGG16_EfficientNet_loss.png> <./figuras/resultados/CNN_Articulo_loss.png> <./figuras/resultados/CNN_Articulo_protocolo_proyecto_loss.png>] [14] [15] [16] (./main.bbl [17]) [18] (./main.aux
+ [16] [17 <./figuras/resultados/VGG16_acc.png> <./figuras/resultados/EfficientNetB0_acc.png> <./figuras/resultados/Hibrido_VGG16_EfficientNet_acc.png> <./figuras/resultados/CNN_Articulo_acc.png> <./figuras/resultados/CNN_Articulo_protocolo_proyecto_acc.png>] [18 <./figuras/resultados/VGG16_loss.png> <./figuras/resultados/EfficientNetB0_loss.png> <./figuras/resultados/Hibrido_VGG16_EfficientNet_loss.png> <./figuras/resultados/CNN_Articulo_loss.png> <./figuras/resultados/CNN_Articulo_protocolo_proyecto_loss.png>]
+<figuras/resultados/matrices_confusion_externas.png, id=1075, 910.602pt x 578.16pt>
+File: figuras/resultados/matrices_confusion_externas.png Graphic file (type png)
+<use figuras/resultados/matrices_confusion_externas.png>
+Package pdftex.def Info: figuras/resultados/matrices_confusion_externas.png  used on input line 368.
+(pdftex.def)             Requested size: 448.42822pt x 284.7124pt.
+ [19] [20 <./figuras/resultados/matrices_confusion_externas.png>] [21] [22] [23] [24] [25] [26] (./main.bbl [27] [28] [29] [30]) [31] (./main.aux
 LaTeX Info: Redefining \. on input line 11.
 LaTeX Info: Redefining \% on input line 11.
 )
@@ -644,21 +644,21 @@ LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: A678F1C1C1A49149A057F80632F876BA;4765.
+(rerunfilecheck)             Checksum: FD0F4B9452F6E00CEF33C0F5D5E2F64B;5717.
  ) 
 Here is how much of TeX's memory you used:
- 15011 strings out of 469379
- 241798 string characters out of 5466551
- 683336 words of memory out of 5000000
- 43387 multiletter control sequences out of 15000+600000
+ 15190 strings out of 469379
+ 245010 string characters out of 5466551
+ 686008 words of memory out of 5000000
+ 43512 multiletter control sequences out of 15000+600000
  712712 words of font info for 85 fonts, out of 8000000 for 9000
  85 hyphenation exceptions out of 8191
- 69i,12n,84p,1981b,603s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 69i,12n,84p,2474b,675s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi12.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/share/texmf/fonts/type1/public/lm/lmbx10.pfb></usr/share/texmf/fonts/type1/public/lm/lmbx12.pfb></usr/share/texmf/fonts/type1/public/lm/lmbx9.pfb></usr/share/texmf/fonts/type1/public/lm/lmmi10.pfb></usr/share/texmf/fonts/type1/public/lm/lmmi7.pfb></usr/share/texmf/fonts/type1/public/lm/lmr10.pfb></usr/share/texmf/fonts/type1/public/lm/lmr12.pfb></usr/share/texmf/fonts/type1/public/lm/lmr17.pfb></usr/share/texmf/fonts/type1/public/lm/lmr7.pfb></usr/share/texmf/fonts/type1/public/lm/lmr8.pfb></usr/share/texmf/fonts/type1/public/lm/lmr9.pfb></usr/share/texmf/fonts/type1/public/lm/lmri10.pfb></usr/share/texmf/fonts/type1/public/lm/lmri12.pfb></usr/share/texmf/fonts/type1/public/lm/lmss8.pfb></usr/share/texmf/fonts/type1/public/lm/lmsy10.pfb></usr/share/texmf/fonts/type1/public/lm/lmsy7.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt10.pfb>
-Output written on main.pdf (18 pages, 1223263 bytes).
+Output written on main.pdf (31 pages, 1379819 bytes).
 PDF statistics:
- 971 PDF objects out of 1000 (max. 8388607)
- 440 compressed objects within 5 object streams
- 76 named destinations out of 1000 (max. 500000)
- 252 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 1358 PDF objects out of 1440 (max. 8388607)
+ 808 compressed objects within 9 object streams
+ 130 named destinations out of 1000 (max. 500000)
+ 281 words of extra memory for PDF output out of 10000 (max. 10000000)
 

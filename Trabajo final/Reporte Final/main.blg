@@ -1,46 +1,46 @@
 This is BibTeX, Version 0.99d (TeX Live 2025/Debian)
 Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
 The top-level auxiliary file: main.aux
-The style file: apalike.bst
+The style file: apalike-es.bst
 Database file #1: referencias.bib
-You've used 12 entries,
+You've used 44 entries,
             1935 wiz_defined-function locations,
-            549 strings with 6056 characters,
-and the built_in function-call counts, 5795 in all, are:
-= -- 575
-> -- 239
-< -- 13
-+ -- 82
-- -- 82
-* -- 488
-:= -- 944
-add.period$ -- 37
-call.type$ -- 12
-change.case$ -- 101
-chr.to.int$ -- 12
-cite$ -- 12
-duplicate$ -- 234
-empty$ -- 414
-format.name$ -- 104
-if$ -- 1177
-int.to.chr$ -- 1
+            726 strings with 13800 characters,
+and the built_in function-call counts, 19969 in all, are:
+= -- 1923
+> -- 1000
+< -- 21
++ -- 361
+- -- 350
+* -- 1812
+:= -- 3472
+add.period$ -- 136
+call.type$ -- 44
+change.case$ -- 395
+chr.to.int$ -- 43
+cite$ -- 44
+duplicate$ -- 681
+empty$ -- 1295
+format.name$ -- 406
+if$ -- 3846
+int.to.chr$ -- 2
 int.to.str$ -- 0
-missing$ -- 12
-newline$ -- 64
-num.names$ -- 36
-pop$ -- 105
+missing$ -- 42
+newline$ -- 226
+num.names$ -- 132
+pop$ -- 332
 preamble$ -- 1
-purify$ -- 101
+purify$ -- 395
 quote$ -- 0
-skip$ -- 174
+skip$ -- 504
 stack$ -- 0
-substring$ -- 434
-swap$ -- 56
-text.length$ -- 6
+substring$ -- 1406
+swap$ -- 92
+text.length$ -- 8
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 72
+type$ -- 264
 warning$ -- 0
-while$ -- 47
+while$ -- 155
 width$ -- 0
-write$ -- 160
+write$ -- 581

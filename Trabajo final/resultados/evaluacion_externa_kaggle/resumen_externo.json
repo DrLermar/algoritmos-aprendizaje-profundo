@@ -1,0 +1,66 @@
+{
+  "fuente_etiquetas": "etiquetador kaggle",
+  "acuerdo_con_referencia": {},
+  "acuerdo_simple": null,
+  "imagenes_evaluadas": 100,
+  "dudosas_excluidas": 0,
+  "kappa_cohen": null,
+  "composicion": {
+    "Sano": 36,
+    "Rona": 32,
+    "Antracnosis": 32
+  },
+  "exactitud_articulo_original": 0.87,
+  "modelos": [
+    {
+      "Modelo": "VGG16",
+      "Exactitud externa": 0.72,
+      "F1 macro externo": 0.6958,
+      "F1 Sano": 0.8451,
+      "F1 Rona": 0.7317,
+      "F1 Antracnosis": 0.5106,
+      "Antracnosis detectadas": "12/32",
+      "Exactitud prueba interna (85)": 0.8235
+    },
+    {
+      "Modelo": "EfficientNetB0",
+      "Exactitud externa": 0.71,
+      "F1 macro externo": 0.6938,
+      "F1 Sano": 0.7887,
+      "F1 Rona": 0.7436,
+      "F1 Antracnosis": 0.549,
+      "Antracnosis detectadas": "14/32",
+      "Exactitud prueba interna (85)": 0.8471
+    },
+    {
+      "Modelo": "Hibrido_VGG16_EfficientNet",
+      "Exactitud externa": 0.7,
+      "F1 macro externo": 0.6584,
+      "F1 Sano": 0.8571,
+      "F1 Rona": 0.7089,
+      "F1 Antracnosis": 0.4091,
+      "Antracnosis detectadas": "9/32",
+      "Exactitud prueba interna (85)": 0.8353
+    },
+    {
+      "Modelo": "CNN_Articulo",
+      "Exactitud externa": 0.62,
+      "F1 macro externo": 0.562,
+      "F1 Sano": 0.7324,
+      "F1 Rona": 0.7209,
+      "F1 Antracnosis": 0.2326,
+      "Antracnosis detectadas": "5/32",
+      "Exactitud prueba interna (85)": 0.7882
+    },
+    {
+      "Modelo": "CNN_Articulo_protocolo_proyecto",
+      "Exactitud externa": 0.62,
+      "F1 macro externo": 0.5075,
+      "F1 Sano": 0.7561,
+      "F1 Rona": 0.7059,
+      "F1 Antracnosis": 0.0606,
+      "Antracnosis detectadas": "1/32",
+      "Exactitud prueba interna (85)": 0.7647
+    }
+  ]
+}

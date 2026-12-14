@@ -1,15 +1,15 @@
 # Fdb version 4
-["bibtex main"] 1797125622.24856 "main.aux" "main.bbl" "main" 1797125624.09813 0
-  "./referencias.bib" 1796972843 6315 79df252b46dae8e16b776783938402e3 ""
-  "/usr/share/texlive/texmf-dist/bibtex/bst/base/apalike.bst" 1292289607 24635 604dafcc79f521a11ea73e506e1fbd98 ""
-  "main.aux" 1797125623.95828 11066 9a6f456c46d5c73dfd5614aff6afce1c "pdflatex"
+["bibtex main"] 1797215473.89477 "main.aux" "main.bbl" "main" 1797215475.95666 0
+  "./apalike-es.bst" 1797211394.05001 24706 00f511470c515d8ef8b91bc1008c0a26 ""
+  "./referencias.bib" 1797215450.25769 21642 78db7a194ba1432f9604ccd6a931cf63 ""
+  "main.aux" 1797215475.80409 17219 ff2dfdf039b820d954693f3be467deac "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1797125622.27547 "/home/lerma/Repositorios GitHub/algoritmos-aprendizaje-profundo/Trabajo final/Reporte Final/main.tex" "main.pdf" "main" 1797125624.09833 0
+["pdflatex"] 1797215473.9226 "/home/lerma/Repositorios GitHub/algoritmos-aprendizaje-profundo/Trabajo final/Reporte Final/main.tex" "main.pdf" "main" 1797215475.95688 0
   "/etc/texmf/web2c/texmf.cnf" 1797102414.09644 475 c0e671620eb5563b2130f56340a5fde8 ""
-  "/home/lerma/Repositorios GitHub/algoritmos-aprendizaje-profundo/Trabajo final/Reporte Final/main.tex" 1797125620.22228 37053 3811700d3f56f8fa2898e0e1b05c93af ""
+  "/home/lerma/Repositorios GitHub/algoritmos-aprendizaje-profundo/Trabajo final/Reporte Final/main.tex" 1797215471.23609 60082 babbfd289075e3c5302813eb6fe6b82d ""
   "/usr/share/texlive/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/jknappen/ec/ecrm1095.tfm" 1136768653 3584 929cdff2b7a8c11bd4d49fd68cb0ae70 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/public/cm/cmr10.tfm" 1136768653 1296 45809c5a464d5f32c8f98ba97c1bb47f ""
@@ -163,10 +163,11 @@
   "figuras/resultados/VGG16_acc.png" 1796928125.38596 89112 d6a47dc76f9454940b24a84506459a93 ""
   "figuras/resultados/VGG16_loss.png" 1796928125.89396 65163 eb4db578d573a0605b895c0216b72eae ""
   "figuras/resultados/comparacion_modelos.png" 1797124325.20666 50951 b62aa1e1f140f53749ea7bf22b0e16e0 ""
-  "main.aux" 1797125623.95828 11066 9a6f456c46d5c73dfd5614aff6afce1c "pdflatex"
-  "main.bbl" 1797125622.26628 3417 362d4559c33d38eb01321e517cf41355 "bibtex main"
-  "main.out" 1797125623.95828 4765 a678f1c1c1a49149a057f80632f876ba "pdflatex"
-  "main.tex" 1797125620.22228 37053 3811700d3f56f8fa2898e0e1b05c93af ""
+  "figuras/resultados/matrices_confusion_externas.png" 1797203079.23955 130735 919956878d0b78fd8baddbd8a180e959 ""
+  "main.aux" 1797215475.80409 17219 ff2dfdf039b820d954693f3be467deac "pdflatex"
+  "main.bbl" 1797215473.91209 13117 713c39bd980953d9d18f271994dc3c0d "bibtex main"
+  "main.out" 1797215475.80809 5717 fd0f4b9452f6e00cef33c0f5d5e2f64b "pdflatex"
+  "main.tex" 1797215471.23609 60082 babbfd289075e3c5302813eb6fe6b82d ""
   (generated)
   "main.aux"
   "main.log"

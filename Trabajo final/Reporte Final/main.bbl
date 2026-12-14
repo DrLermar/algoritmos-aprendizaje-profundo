@@ -1,64 +1,226 @@
 \begin{thebibliography}{}
 
-\bibitem[Campos-Ferreira and Gonz{\'a}lez-Camacho, 2021]{campos2021}
-Campos-Ferreira, U.~E. and Gonz{\'a}lez-Camacho, J.~M. (2021).
+\bibitem[Acuayte-Vald{\'e}s et~al., 2024]{acuayte2024}
+Acuayte-Vald{\'e}s, E., Barrientos-Priego, A.~F., Dur{\'a}n-Peralta, E., Cabrera-Morales, M., y Aguado-Rodr{\'i}guez, G.~J. (2024).
+\newblock {CIE} {L*a*b*} polygon for quantifying scab (\textit{Sphaceloma perseae}) in avocado fruit images.
+\newblock {\em Revista Chapingo Serie Horticultura}, 30(1).
+
+\bibitem[Ahmad et~al., 2023]{ahmad2023}
+Ahmad, A., El~Gamal, A., y Saraswat, D. (2023).
+\newblock Toward generalization of deep learning-based plant disease identification under controlled and field conditions.
+\newblock {\em IEEE Access}, 11:9042--9057.
+
+\bibitem[Alzahrani, 2025]{alzahrani2025}
+Alzahrani, M. (2025).
+\newblock Automated tomato defect detection using {CNN} feature fusion for enhanced classification.
+\newblock {\em Processes}, 13(1):115.
+
+\bibitem[Amin et~al., 2022]{amin2022}
+Amin, H., Darwish, A., Hassanien, A.~E., y Soliman, M. (2022).
+\newblock End-to-end deep learning model for corn leaf disease classification.
+\newblock {\em IEEE Access}, 10:31103--31115.
+
+\bibitem[Belizaire et~al., 2024]{belizaire2024}
+Belizaire, C.~M., Ga{\~n}{\'a}n-Betancur, L., y Gazis, R. (2024).
+\newblock Avocado scab caused by \textit{Elsinoe perseae}: A diagnostic guide.
+\newblock {\em Plant Health Progress}, 25(2):218--225.
+
+\bibitem[Campos-Ferreira, 2023]{camposkaggle}
+Campos-Ferreira, U.~E. (2023).
+\newblock Clasificaci{\'o}n de enfermedades con deep learning: conjunto de datos utilizado y salidas para la tesis de maestr{\'i}a.
+\newblock Conjunto de datos en Kaggle.
+\newblock \url{https://www.kaggle.com/datasets/camposfe1/clasificacin-de-enfermedades-con-deep-learning}. Consultado el 13 de diciembre de 2026.
+
+\bibitem[Campos-Ferreira y Gonz{\'a}lez-Camacho, 2021]{campos2021}
+Campos-Ferreira, U.~E. y Gonz{\'a}lez-Camacho, J.~M. (2021).
 \newblock Clasificador de red neuronal convolucional para identificar enfermedades del fruto de aguacate (\textit{Persea americana} {Mill.}) a partir de im{\'a}genes digitales.
 \newblock {\em Agrociencia}, 55(8):695--709.
 
+\bibitem[Campos-Ferreira et~al., 2023]{campos2023}
+Campos-Ferreira, U.~E., Gonz{\'a}lez-Camacho, J.~M., y Carrillo-Salazar, A. (2023).
+\newblock Automatic identification of avocado fruit diseases based on machine learning and chromatic descriptors.
+\newblock {\em Revista Chapingo Serie Horticultura}, 29(3):115--130.
+
 \bibitem[Deng et~al., 2009]{deng2009}
-Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., and Fei-Fei, L. (2009).
+Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K., y Fei-Fei, L. (2009).
 \newblock {ImageNet}: A large-scale hierarchical image database.
-\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, pages 248--255.
+\newblock En {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, pp. 248--255.
 
 \bibitem[Dietterich, 1998]{dietterich1998}
 Dietterich, T.~G. (1998).
 \newblock Approximate statistical tests for comparing supervised classification learning algorithms.
 \newblock {\em Neural Computation}, 10(7):1895--1923.
 
+\bibitem[Dong et~al., 2024]{dong2024}
+Dong, J.-Q., Fuentes, A., Zhou, H., Jeong, Y., Yoon, S., y Park, D.~S. (2024).
+\newblock The impact of fine-tuning paradigms on unknown plant diseases recognition.
+\newblock {\em Scientific Reports}, 14.
+
+\bibitem[Fan et~al., 2017]{fan2017}
+Fan, X.~L., Barreto, R.~W., Groenewald, J.~Z., Bezerra, J. D.~P., Pereira, O.~L., Cheewangkoon, R., Mostert, L., Tian, C.~M., y Crous, P.~W. (2017).
+\newblock Phylogeny and taxonomy of the scab and spot anthracnose fungus \textit{Elsino{\"e}} ({M}yriangiales, {D}othideomycetes).
+\newblock {\em Studies in Mycology}, 87:1--41.
+
+\bibitem[Ferentinos, 2018]{ferentinos2018}
+Ferentinos, K.~P. (2018).
+\newblock Deep learning models for plant disease detection and diagnosis.
+\newblock {\em Computers and Electronics in Agriculture}, 145:311--318.
+
+\bibitem[Flores et~al., 2026a]{flores2026}
+Flores, A., Guzman-Valdivia, J., Huaquipaco, S., Tito-Chura, H., Morales-Gonzales, R., Silva-Delgado, C., y Flores-Quispe, E. (2026a).
+\newblock A weighted ensemble of convolutional neural networks for anthracnose detection in avocado fruit.
+\newblock {\em Computers}, 15(6):378.
+
+\bibitem[Flores et~al., 2026b]{flores2026b}
+Flores, A., Morales-Gonzales, R., Guzman-Valdivia, J., Huaquipaco, S., Silva-Delgado, C., Tito-Chura, H., Gauna-Chino, M., y Ccalli-Pacco, H. (2026b).
+\newblock A lightweight shallow {CNN}-based approach for ring-neck disease detection in avocado fruits.
+\newblock {\em Computers}, 15(8):513.
+
+\bibitem[Fuentes-Arag{\'o}n et~al., 2020]{fuentesaragon2020}
+Fuentes-Arag{\'o}n, D., Silva-Rojas, H.~V., Guarnaccia, V., Mora-Aguilera, J.~A., Aranda-Ocampo, S., Bautista-Mart{\'i}nez, N., y T{\'e}liz-Ort{\'i}z, D. (2020).
+\newblock \textit{Colletotrichum} species causing anthracnose on avocado fruit in {M}exico: Current status.
+\newblock {\em Plant Pathology}, 69(8):1513--1528.
+
+\bibitem[Guth et~al., 2023]{guth2023}
+Guth, F.~A., Ward, S., y McDonnell, K. (2023).
+\newblock From lab to field: An empirical study on the generalization of convolutional neural networks towards crop disease detection.
+\newblock {\em European Journal of Engineering and Technology Research}, 8(2).
+
+\bibitem[Herrera-Gonz{\'a}lez et~al., 2020]{herrera2020}
+Herrera-Gonz{\'a}lez, J.~A., Bautista-Ba{\~n}os, S., Salazar-Garc{\'i}a, S., y Guti{\'e}rrez-Mart{\'i}nez, P. (2020).
+\newblock Situaci{\'o}n actual del manejo poscosecha y de enfermedades fungosas del aguacate `{H}ass' para exportaci{\'o}n en {M}ichoac{\'a}n.
+\newblock {\em Revista Mexicana de Ciencias Agr{\'i}colas}, 11(7):1647--1660.
+
+\bibitem[Herrera-Gonz{\'a}lez et~al., 2024]{herrera2024}
+Herrera-Gonz{\'a}lez, J.~A., Bautista-Ba{\~n}os, S., Serrano, M., Ramos-Bell, S., y Guti{\'e}rrez-Mart{\'i}nez, P. (2024).
+\newblock \textit{Colletotrichum siamense} causante de antracnosis en poscosecha de aguacate `{H}ass'.
+\newblock {\em Revista Mexicana de Ciencias Agr{\'i}colas}, 15(5):e3434.
+
 \bibitem[Hu et~al., 2018]{hu2018}
-Hu, J., Shen, L., and Sun, G. (2018).
+Hu, J., Shen, L., y Sun, G. (2018).
 \newblock Squeeze-and-excitation networks.
-\newblock In {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, pages 7132--7141.
+\newblock En {\em Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, pp. 7132--7141.
 
-\bibitem[Ioffe and Szegedy, 2015]{ioffe2015}
-Ioffe, S. and Szegedy, C. (2015).
+\bibitem[Ioffe y Szegedy, 2015]{ioffe2015}
+Ioffe, S. y Szegedy, C. (2015).
 \newblock Batch normalization: Accelerating deep network training by reducing internal covariate shift.
-\newblock In {\em Proceedings of the 32nd International Conference on Machine Learning (ICML)}, volume~37 of {\em Proceedings of Machine Learning Research}, pages 448--456.
+\newblock En {\em Proceedings of the 32nd International Conference on Machine Learning (ICML)}, vol.~37 de {\em Proceedings of Machine Learning Research}, pp. 448--456.
 
-\bibitem[Kapoor and Narayanan, 2023]{kapoor2023}
-Kapoor, S. and Narayanan, A. (2023).
+\bibitem[Kapoor y Narayanan, 2023]{kapoor2023}
+Kapoor, S. y Narayanan, A. (2023).
 \newblock Leakage and the reproducibility crisis in machine-learning-based science.
 \newblock {\em Patterns}, 4(9):100804.
 
 \bibitem[Kaufman et~al., 2012]{kaufman2012}
-Kaufman, S., Rosset, S., Perlich, C., and Stitelman, O. (2012).
+Kaufman, S., Rosset, S., Perlich, C., y Stitelman, O. (2012).
 \newblock Leakage in data mining: Formulation, detection, and avoidance.
 \newblock {\em ACM Transactions on Knowledge Discovery from Data}, 6(4):1--21.
+
+\bibitem[Li et~al., 2020]{li2020}
+Li, Y., Nie, J., y Chao, X. (2020).
+\newblock Do we really need deep {CNN} for plant diseases identification?
+\newblock {\em Computers and Electronics in Agriculture}, 178:105803.
+
+\bibitem[Mamogay et~al., 2026]{mamogay2026}
+Mamogay, G.~C., Bojocan, J.~T., y Caalim, J.~A. (2026).
+\newblock Data leakage in a public guava fruit disease dataset: A provenance-based audit, group-disjoint re-splitting, and external field validation.
+\newblock En {\em 2026 10th International Artificial Intelligence and Data Processing Symposium (IDAP)}, pp. 1--7. IEEE.
 
 \bibitem[McNemar, 1947]{mcnemar1947}
 McNemar, Q. (1947).
 \newblock Note on the sampling error of the difference between correlated proportions or percentages.
 \newblock {\em Psychometrika}, 12(2):153--157.
 
-\bibitem[Micikevicius et~al., 2018]{micikevicius2018}
-Micikevicius, P., Narang, S., Alben, J., Diamos, G., Elsen, E., Garcia, D., Ginsburg, B., Houston, M., Kuchaiev, O., Venkatesh, G., and Wu, H. (2018).
-\newblock Mixed precision training.
-\newblock In {\em International Conference on Learning Representations (ICLR)}.
+\bibitem[Mejia~Llamocca y Ibarra-Cabrera, 2026]{llamocca2026}
+Mejia~Llamocca, M.~A. y Ibarra-Cabrera, M.~J. (2026).
+\newblock Comparison of {CNN} architectures via transfer learning for avocado fruit disease classification.
+\newblock {\em International Multidisciplinary Journal of Emerging Technologies and Applications}, 1(6):163--181.
 
-\bibitem[Simonyan and Zisserman, 2015]{simonyan2015}
-Simonyan, K. and Zisserman, A. (2015).
+\bibitem[Micikevicius et~al., 2018]{micikevicius2018}
+Micikevicius, P., Narang, S., Alben, J., Diamos, G., Elsen, E., Garcia, D., Ginsburg, B., Houston, M., Kuchaiev, O., Venkatesh, G., y Wu, H. (2018).
+\newblock Mixed precision training.
+\newblock En {\em International Conference on Learning Representations (ICLR)}.
+
+\bibitem[Mishra et~al., 2022]{mishra2022}
+Mishra, S., Ayane, T.~H., Ellappan, V., Rathee, D.~S., y Kalla, H. (2022).
+\newblock Avocado fruit disease detection and classification using modified {SCA--PSO} algorithm-based {MobileNetV2} convolutional neural network.
+\newblock {\em Iran Journal of Computer Science}, 5:345--358.
+
+\bibitem[Mohanty et~al., 2016]{mohanty2016}
+Mohanty, S.~P., Hughes, D.~P., y Salath{\'e}, M. (2016).
+\newblock Using deep learning for image-based plant disease detection.
+\newblock {\em Frontiers in Plant Science}, 7:1419.
+
+\bibitem[Morales-Garc{\'i}a et~al., 2023]{morales2023}
+Morales-Garc{\'i}a, J.~L., L{\'o}pez-Cornejo, C.~I., Pedraza-Santos, M.~E., Ch{\'a}vez-B{\'a}rcenas, A.~T., Esquivel-Miguel, E., Garc{\'i}a-Morales, S., y Pineda-Guillermo, S. (2023).
+\newblock Morpho-molecular identification of the causal agent of avocado scab in {M}ichoac{\'a}n.
+\newblock {\em Revista Mexicana de Fitopatolog{\'i}a}, 41(2):182--202.
+
+\bibitem[Moreano et~al., 2026]{moreano2026}
+Moreano, M., Sosa, A., Mauricio, D., Rivera, L., y Santisteban, J. (2026).
+\newblock {ApaltAI}: a web-based diagnostic system with a sequential voting architecture for detecting anthracnose and scab in avocado fruit.
+\newblock {\em Frontiers in Plant Science}, 17:1736123.
+
+\bibitem[Moupojou et~al., 2023]{moupojou2023}
+Moupojou, E., Tagne, A., Retraint, F., Tadonkemwa, A., Wilfried, D., Tapamo, H., y Nkenlifack, M. (2023).
+\newblock {FieldPlant}: A dataset of field plant images for plant disease detection and classification with deep learning.
+\newblock {\em IEEE Access}, 11:35398--35410.
+
+\bibitem[Nelson, 2008]{nelson2008}
+Nelson, S.~C. (2008).
+\newblock Anthracnose of avocado.
+\newblock Plant Disease PD-58, College of Tropical Agriculture and Human Resources, University of Hawai`i at M{\=a}noa, Honolulu.
+\newblock \url{https://www.ctahr.hawaii.edu/oc/freepubs/pdf/pd-58.pdf}.
+
+\bibitem[Prusky et~al., 1983]{prusky1983}
+Prusky, D., Keen, N.~T., y Eaks, I. (1983).
+\newblock Further evidence for the involvement of a preformed antifungal compound in the latency of \textit{Colletotrichum gloeosporioides} on unripe avocado fruits.
+\newblock {\em Physiological Plant Pathology}, 22(2):189--198.
+
+\bibitem[Ram{\'i}rez-Gil et~al., 2020]{ramirezgil2020}
+Ram{\'i}rez-Gil, J.~G., L{\'o}pez, J.~H., y Henao-Rojas, J.~C. (2020).
+\newblock Causes of {H}ass avocado fruit rejection in preharvest, harvest, and packinghouse: Economic losses and associated variables.
+\newblock {\em Agronomy}, 10(1):8.
+
+\bibitem[Sagheer et~al., 2025]{sagheer2025}
+Sagheer, S. V.~M., P~V, O., Ameer, P.~M., BaQais, A., y Kalathil, S. (2025).
+\newblock A deep learning approach to classification of diseases in date palm leaves.
+\newblock {\em Computers, Materials \& Continua}, 84(1):1329--1349.
+
+\bibitem[Simonyan y Zisserman, 2015]{simonyan2015}
+Simonyan, K. y Zisserman, A. (2015).
 \newblock Very deep convolutional networks for large-scale image recognition.
-\newblock In {\em International Conference on Learning Representations (ICLR)}.
+\newblock En {\em International Conference on Learning Representations (ICLR)}.
 \newblock arXiv:1409.1556.
 
 \bibitem[Srivastava et~al., 2014]{srivastava2014}
-Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., and Salakhutdinov, R. (2014).
+Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., y Salakhutdinov, R. (2014).
 \newblock Dropout: A simple way to prevent neural networks from overfitting.
 \newblock {\em Journal of Machine Learning Research}, 15:1929--1958.
 
-\bibitem[Tan and Le, 2019]{tan2019}
-Tan, M. and Le, Q.~V. (2019).
+\bibitem[Tajbakhsh et~al., 2016]{tajbakhsh2016}
+Tajbakhsh, N., Shin, J.~Y., Gurudu, S.~R., Hurst, R.~T., Kendall, C.~B., Gotway, M.~B., y Liang, J. (2016).
+\newblock Convolutional neural networks for medical image analysis: Full training or fine tuning?
+\newblock {\em IEEE Transactions on Medical Imaging}, 35(5):1299--1312.
+
+\bibitem[Tan y Le, 2019]{tan2019}
+Tan, M. y Le, Q.~V. (2019).
 \newblock {EfficientNet}: Rethinking model scaling for convolutional neural networks.
-\newblock In {\em Proceedings of the 36th International Conference on Machine Learning (ICML)}, volume~97 of {\em Proceedings of Machine Learning Research}, pages 6105--6114.
+\newblock En {\em Proceedings of the 36th International Conference on Machine Learning (ICML)}, vol.~97 de {\em Proceedings of Machine Learning Research}, pp. 6105--6114.
+
+\bibitem[Too et~al., 2019]{too2019}
+Too, E.~C., Yujian, L., Njuki, S., y Yingchun, L. (2019).
+\newblock A comparative study of fine-tuning deep learning models for plant disease identification.
+\newblock {\em Computers and Electronics in Agriculture}, 161:272--279.
+
+\bibitem[Xu et~al., 2024]{xu2024}
+Xu, M., Park, J.-E., Lee, J., Yang, J., y Yoon, S. (2024).
+\newblock Plant disease recognition datasets in the age of deep learning: challenges and opportunities.
+\newblock {\em Frontiers in Plant Science}, 15:1452551.
+
+\bibitem[Zhou, 2026]{zhou2026}
+Zhou, Z.-Y. (2026).
+\newblock Explainable deep learning-based comparative study for guava fruit and leaf disease classification: advancing agricultural diagnostics through {AI}.
+\newblock {\em Frontiers in Plant Science}, 17.
 
 \end{thebibliography}
