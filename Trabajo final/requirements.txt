@@ -1,0 +1,12 @@
+# Versiones usadas en los experimentos (WSL2, GPU GTX 1660 Ti).
+# En Google Colab no hace falta instalar nada: ya trae TensorFlow, pandas, scikit-learn, etc.
+tensorflow==2.22.*
+keras==3.16.*
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+seaborn
+pillow
+kagglehub   # solo para 06b_etiquetas_kaggle.py

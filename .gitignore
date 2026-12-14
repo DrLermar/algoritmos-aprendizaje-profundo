@@ -66,3 +66,35 @@ Archivos de entrenamiento y modelos (opcional, dependiendo de tu proyecto)
 
 *.keras
 *.h5
+# =========================
+# Trabajo final: archivos que no se suben
+# =========================
+# Basura de Windows al copiar archivos a WSL
+*:Zone.Identifier
+*Zone.Identifier
+
+# Particion generada (se reconstruye con 00_crear_particiones.py)
+Trabajo final/AGUACATES/
+
+# Pesos de los modelos (pesados; se generan al entrenar)
+*.keras
+*.h5
+
+# Material del curso con derechos de autor (capitulo de Springer)
+Trabajo final/Trabajo de Muestra*.pdf
+
+# Auxiliares de LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Python y Jupyter
+__pycache__/
+.ipynb_checkpoints/
+entornogpu/

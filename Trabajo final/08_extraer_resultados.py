@@ -1,8 +1,7 @@
 """
 08_extraer_resultados.py
-Imprime en pantalla los datos exactos que faltan para completar la seccion de Resultados.
+Imprime en pantalla las cifras de resultados/ que se usaron en la seccion de Resultados.
 Puede estar en "Trabajo final" o dentro de "resultados", y ejecutarse desde cualquier carpeta.
-Copia TODO lo que imprima y pegalo en el chat.
 """
 import os, glob, json
 import pandas as pd
