@@ -389,8 +389,8 @@ Las pequeñas diferencias se deben a la defuzzificación. scikit-fuzzy calcula e
 ## Instalación y ejecución
 
 ```bash
-git clone https://github.com/<tu-usuario>/<tu-repo>.git
-cd <tu-repo>
+git clone https://github.com/DrLermar/algoritmos-aprendizaje-profundo.git
+cd "algoritmos-aprendizaje-profundo/Tarea 7/invernadero-fuzzy"
 pip install -r requirements.txt
 
 python invernadero_fuzzy.py    # tabla de ejemplos + gráficas en img/

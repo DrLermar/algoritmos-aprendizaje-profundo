@@ -27,7 +27,7 @@ Las salidas esperadas son:
 
 1.2. Si la Temperatura esta entre (5 - 15) grados centígrados, si es de mañana se apaga la resistencia, si es de día se activa la resistencia a media potencia y si es de noche la Resistencia se apaga. El ventilador permanece apagado en cualquier horario.
 
-1.3. Si la Temperatura esta entre (15 - 21) grados centígrados, si es de mañana se apaga la resistencia, si es de día se activa la resistencia a media potencia y si es de noche la Resistencia se apaga. El ventilador permanece encendido a media potencia en cualquier horario.
+1.3. Si la Temperatura esta entre (16 - 21) grados centígrados, si es de mañana se apaga la resistencia, si es de día se activa la resistencia a media potencia y si es de noche la Resistencia se apaga. El ventilador permanece encendido a media potencia en cualquier horario.
 
 1.4. Si la Temperatura esta entre (22 - 32) grados centígrados, si es de mañana, día o noche, la Resistencia se apaga. El ventilador permanece encendido a maxima potencia en cualquier horario.
 
@@ -35,15 +35,15 @@ Las salidas esperadas son:
 
 2.1. Si la luminosidad es menor a 200 lúmenes. si es de mañana las persianas se cierran y las luces se apagan, de día las persianas se abren y la luz se enciende, si es de noche las persianas se cierran y las luces se apagan.
 
-2.2. Si la luminosidad esta entre 300 y 200 lúmenes. si es de mañana las persianas se cierran y las luces se apagan, de día las persianas se abren y la luz se enciende, si es de noche las persianas se cierran y las luces se apagan.
+2.2. Si la luminosidad esta entre 200 y 300 lúmenes. si es de mañana las persianas se cierran y las luces se apagan, de día las persianas se abren y la luz se enciende, si es de noche las persianas se cierran y las luces se apagan.
 
-2.3. Si la luminosidad esta entre 201 y 700 lúmenes. si es de mañana las persianas se cierran y las luces se apagan, de día las persianas se abren a la mitad y la luz se apaga, si es de noche las persianas se cierran y las luces se apagan.
+2.3. Si la luminosidad esta entre 301 y 700 lúmenes. si es de mañana las persianas se cierran y las luces se apagan, de día las persianas se abren a la mitad y la luz se apaga, si es de noche las persianas se cierran y las luces se apagan.
 
 2.4. Si la luminosidad es mayor a 700 lúmenes. si es de mañana las persianas se cierran y las luces se apagan, de día las persianas se cierran y la luz se apaga, si es de noche las persianas se cierran y las luces se apagan.
 
 3.1. Si el porcentaje de humedad es menor a 40% el ventilador se apaga y el humidificador se enciende.
 
-3.2. Si el porcentaje de humedad es mayor a 40% y menor a 70%, el ventilador se apaga y el humidificador se apaga.
+3.2. Si el porcentaje de humedad esta entre 40% y 70%, el ventilador se apaga y el humidificador se apaga.
 
 3.3. Si el porcentaje de humedad es mayor a 70%, el ventilador se enciende y el humidificador se apaga.
 
