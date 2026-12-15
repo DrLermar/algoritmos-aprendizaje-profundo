@@ -1,0 +1,151 @@
+\chapter{Diseño de experimentos y artículo científico}\label{cap:experimentos}
+
+\clases{Clase 20 · 5 de noviembre de 2026 · Técnicas de regularización y diseño de experimentos para redes neuronales\\
+Clase 21 · 9 de noviembre de 2026 · Estructura y lineamientos para la elaboración del artículo científico}
+
+\section{Un experimento con redes neuronales}
+
+Entrenar una red una vez y reportar su exactitud no es un experimento. Un experimento responde una pregunta con una comparación justa. Sus elementos son los mismos que en cualquier diseño experimental agrícola:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Elemento} & \textbf{En una comparación de redes}\\
+\midrule
+Pregunta o hipótesis & ``Una red preentrenada clasifica las enfermedades del aguacate mejor que la CNN entrenada desde cero''.\\
+Tratamientos & Las arquitecturas o configuraciones que se comparan (CNN propia, VGG16, EfficientNetB0, modelo híbrido).\\
+Variable de respuesta & Exactitud, F1 macro, sensibilidad de la clase crítica.\\
+Unidad experimental & Cada imagen \emph{independiente} del conjunto de prueba (en el trabajo final, cada fotografía).\\
+Control de factores & Misma partición, mismas semillas, mismo preprocesamiento y mismo criterio de paro para todos.\\
+Repetición & Varias semillas para separar el efecto del tratamiento del azar de la inicialización.\\
+Análisis estadístico & Prueba que diga si la diferencia observada puede deberse al azar.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Partición de los datos}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Entrenamiento} (por ejemplo 70\,\%): para ajustar los pesos.
+  \item \textbf{Validación} (15\,\%): para elegir hiperparámetros, decidir la detención temprana y guardar el mejor modelo.
+  \item \textbf{Prueba} (15\,\%): se usa \emph{una sola vez}, al final, para reportar. Si se usa para tomar decisiones deja de ser una estimación honesta.
+\end{itemize}
+
+\textbf{Estratificar} conserva la proporción de clases en cada partición. \textbf{Agrupar} evita la \textbf{fuga de datos}: si un conjunto contiene varias versiones de la misma fotografía (rotada, recortada, con brillo distinto), todas deben quedar en la misma partición. Si una versión queda en entrenamiento y otra en prueba, la red ``ya vio'' la respuesta y la exactitud se infla. Esto fue el centro del trabajo final (capítulo~\ref{cap:final}).
+
+\subsection{Organización de carpetas}
+
+Los notebooks de clase usan \texttt{flow\_from\_directory}, que toma la etiqueta del nombre de la carpeta. El notebook de preparación de datos de la clase 20 descomprime el conjunto de manzanas con esta estructura y cuenta las imágenes de cada carpeta (90 por clase en prueba):
+
+\begin{center}
+\begin{minipage}{0.5\textwidth}
+\small\ttfamily
+EXPERIMENTO\_TALLER/\\
+\quad train/\\
+\quad\quad gala/\quad golden/\quad granny/\quad red/\\
+\quad validation/\\
+\quad\quad gala/\quad golden/\quad granny/\quad red/\\
+\quad test/\\
+\quad\quad gala/\quad golden/\quad granny/\quad red/
+\end{minipage}
+\end{center}
+
+\section{Comparación justa y estudio de ablación}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Mismo protocolo}: si un modelo recibe aumento de datos y otro no, o uno entrena 100 épocas y otro 25, la comparación mide el protocolo y no la arquitectura.
+  \item \textbf{Clases desbalanceadas}: usar pesos por clase inversamente proporcionales a su frecuencia, y reportar F1 por clase y macro.
+  \item \textbf{Ablación}: quitar o cambiar una pieza a la vez para saber qué aporta cada una. El notebook didáctico de navegación (capítulo~\ref{cap:controladores}) es un ejemplo: un cambio por paso, medido.
+  \item \textbf{Reportar lo que no funcionó}: un resultado negativo (subir la tasa de aprendizaje no ayudó) demuestra que la configuración final no fue suerte.
+\end{itemize}
+
+\section{¿La diferencia es real? La prueba de McNemar}
+
+Dos clasificadores evaluados con las \emph{mismas} imágenes de prueba no son muestras independientes. La prueba de McNemar compara solo los casos en que no coinciden:
+
+\begin{center}
+\small
+\begin{tabular}{@{}l|cc@{}}
+\toprule
+ & B acierta & B falla\\
+\midrule
+A acierta & $a$ & $b$\\
+A falla & $c$ & $d$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Si los dos modelos fueran igual de buenos, los desacuerdos $b$ y $c$ serían parecidos. El estadístico (con corrección de continuidad) es
+\[
+\chi^2=\frac{(|b-c|-1)^2}{b+c},
+\]
+con un grado de libertad; cuando $b+c$ es pequeño se usa la prueba binomial exacta. Con 85 imágenes de prueba, una diferencia de 5 puntos porcentuales son unas 4 imágenes, y difícilmente resulta significativa. Por eso en el trabajo final ninguna diferencia entre modelos fue significativa ($p\ge0.12$), aunque el orden de los modelos fue consistente.
+
+\section{Estructura del artículo científico}
+
+La clase 21 presentó la estructura IMRyD que se usó en el reporte final:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Sección} & \textbf{Qué contiene}\\
+\midrule
+Título & Específico: qué se hizo, con qué y sobre qué cultivo.\\
+Resumen & Problema, método, resultados principales con números y conclusión, en un párrafo.\\
+Introducción & Contexto, problema, lo que se sabe y lo que falta, y el objetivo o la hipótesis.\\
+Trabajos relacionados & Qué arquitecturas y conjuntos se han usado y con qué resultados; dónde está el hueco.\\
+Materiales y métodos & Datos, partición, preprocesamiento y aumento, arquitecturas, entrenamiento (hiperparámetros), evaluación y análisis estadístico. Debe permitir repetir el experimento.\\
+Resultados & Tablas y figuras con las métricas, sin interpretar.\\
+Discusión & Qué significan los resultados, comparación con otros trabajos, limitaciones.\\
+Conclusiones & Respuestas directas al objetivo.\\
+Disponibilidad de datos y código & Dónde están el código, las particiones y los resultados (repositorio, versión).\\
+Uso de inteligencia artificial & Declaración de las herramientas de IA usadas y para qué.\\
+Referencias & En el formato de la revista.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Lineamientos de reproducibilidad}
+
+\begin{itemize}[leftmargin=*]
+  \item Fijar y reportar semillas, versiones de las bibliotecas y el hardware (GPU).
+  \item Reportar todos los hiperparámetros en una tabla: optimizador, tasa, lote, épocas, paciencia, capas descongeladas.
+  \item Publicar las particiones (qué imagen quedó en qué conjunto), no solo el código.
+  \item Etiquetar una versión del repositorio (por ejemplo, la etiqueta \texttt{entrega-final} del trabajo final) para que los enlaces del artículo apunten siempre al mismo código.
+\end{itemize}
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item Un experimento compara tratamientos con el mismo protocolo y responde una pregunta.
+  \item Entrenamiento para ajustar, validación para decidir, prueba solo para reportar.
+  \item Particiones estratificadas y agrupadas por fuente para evitar fuga de datos.
+  \item McNemar compara dos clasificadores sobre el mismo conjunto de prueba usando solo los desacuerdos.
+  \item Artículo IMRyD; métodos con detalle suficiente para repetir el trabajo.
+\end{itemize}
+\end{ideas}
+
+\begin{codigo}
+\colab{Codigos_de_clase/Clase20_Manzanas_preparacion_de_datos.ipynb}{Clase20\_Manzanas\_preparacion\_de\_datos.ipynb}
+\end{codigo}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Elegir hiperparámetros mirando el conjunto de prueba.
+  \item Dividir al azar un conjunto con imágenes aumentadas de la misma fotografía.
+  \item Concluir que un modelo es mejor por una diferencia de 1--2 puntos en un conjunto de prueba pequeño.
+  \item Reportar una sola corrida con una semilla favorable.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item ¿Cuál es la unidad experimental si cada fotografía aparece en siete versiones?
+  \item Dos modelos discrepan en 12 imágenes: A acierta 9 de ellas y B 3. Calcula el estadístico de McNemar.
+  \item ¿Qué información debe tener la sección de métodos para que otra persona repita el experimento?
+  \item ¿Qué es un estudio de ablación y para qué sirve?
+\end{enumerate}
+\end{repaso}

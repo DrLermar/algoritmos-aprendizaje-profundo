@@ -1,0 +1,306 @@
+\chapter{Regularización, optimizadores y métricas}\label{cap:regularizacion}
+
+\clases{Clase 16 · 19 de octubre de 2026 · Clasificación de imágenes con CNN: perros y gatos\\
+Clase 17 · 22 de octubre de 2026 · Técnicas de regularización, optimizadores y métricas de evaluación}
+
+\section{Hiperparámetros}
+
+Un \textbf{hiperparámetro} es todo lo que se ajusta para cambiar el desempeño de la red pero que la red no aprende sola: la arquitectura (número de capas, filtros y neuronas), el optimizador, la tasa de aprendizaje, el tamaño de lote, el número de épocas, la tasa de \emph{dropout} y el aumento de datos. Los pesos son parámetros (se aprenden); los hiperparámetros se eligen con experimentos, usando el conjunto de validación (capítulo~\ref{cap:experimentos}).
+
+\section{Optimizadores}
+
+El optimizador decide cómo se actualizan los pesos a partir del gradiente. En clase se compararon tres:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.6}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Optimizador} & \textbf{Actualización} & \textbf{Idea}\\
+\midrule
+SGD & $W \leftarrow W - \alpha\,\Delta W$ & Paso proporcional al gradiente $\Delta W=\partial E/\partial W$, igual para todos los pesos.\\
+Adagrad & $C \leftarrow C + \Delta W^2,\quad W \leftarrow W - \dfrac{\alpha\,\Delta W}{\sqrt{C+\varepsilon}}$ & $C$ es un ``caché'' con la suma de los gradientes al cuadrado de cada peso: los que se han movido mucho dan pasos más chicos. Como $C$ solo crece, el aprendizaje termina por detenerse.\\
+RMSprop & $C \leftarrow d\,C + (1-d)\,\Delta W^2,\quad W \leftarrow W - \dfrac{\alpha\,\Delta W}{\sqrt{C+\varepsilon}}$ & Igual que Adagrad, pero $C$ es un promedio móvil con tasa de decaimiento $d\approx0.9$: las entradas antiguas pesan cada vez menos y el aprendizaje no se detiene.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Adam} combina dos ideas: el \emph{momento} (promedio móvil de los gradientes, que da dirección y atraviesa el ruido) y el escalado de RMSprop (promedio móvil de los gradientes al cuadrado, que da el tamaño del paso):
+\[
+m_t=\beta_1 m_{t-1}+(1-\beta_1)g_t,\quad
+v_t=\beta_2 v_{t-1}+(1-\beta_2)g_t^2,\quad
+\theta_t=\theta_{t-1}-\eta\,\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon},
+\]
+con $\hat m_t=m_t/(1-\beta_1^t)$ y $\hat v_t=v_t/(1-\beta_2^t)$ para corregir el sesgo inicial; $\beta_1=0.9$, $\beta_2=0.999$.
+
+Keras ofrece muchos más (SGD con momento y Nesterov, AdamW, Adadelta, Adamax, Adafactor, Nadam, Ftrl y, en versiones recientes, Lion, LAMB y Muon). La Tarea 9, en la sección siguiente, los resume.
+
+\section{Tarea 9: optimizadores en redes neuronales}\label{sec:tarea9}
+
+\subsection{Planteamiento}
+
+La Tarea 9 fue una investigación: explicar qué es un optimizador y por qué importa, cómo se clasifican, qué reglas sirven para elegir uno y describir los optimizadores disponibles en Keras con su origen, su ecuación, el significado de cada símbolo y los casos en que se usan. Esta sección resume el trabajo; el texto completo, con los quince optimizadores uno por uno, está en el Apéndice~\ref{ap:tarea9}.
+
+\subsection{Qué es un optimizador y por qué importa}
+
+Entrenar una red es buscar los pesos $\theta$ que minimizan la pérdida $L(\theta)$. Con millones de parámetros y una pérdida no convexa no hay fórmula cerrada, así que el mínimo se busca paso a paso. El \textbf{optimizador} decide cómo se mueven los pesos en cada paso a partir del gradiente $g_t=\nabla_\theta L$ que entrega la retropropagación: la dirección (puede suavizarla con el historial), el tamaño del paso (fijo o adaptado a cada peso) y la regularización. Casi todos siguen la forma
+\[
+\theta_t = \theta_{t-1} - \eta\cdot\big(\text{dirección calculada a partir de } g_t \text{ y del historial}\big).
+\]
+La elección importa porque decide si la red aprende o diverge, cuántas épocas tarda, a qué mínimo llega (los mínimos ``planos'' generalizan mejor), cómo atraviesa mesetas, puntos silla y barrancos, cuánta memoria extra ocupa (Adam guarda dos números por peso) y si un ajuste fino conserva o destruye lo aprendido en ImageNet.
+
+\subsection{Clasificaciones}
+
+Se pueden clasificar por el orden de la información que usan (primer orden, solo el gradiente; segundo orden, también la curvatura, impráctico con millones de pesos), por los datos que usan en cada paso (lote completo, un ejemplo o mini-lote, que es lo que se usa en la práctica) y por cómo manejan la tasa de aprendizaje (global o adaptativa por parámetro). La clasificación más útil es por familias:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.8cm}@{}}
+\toprule
+Familia & Idea central & Optimizadores\\
+\midrule
+Descenso de gradiente clásico & Moverse en contra del gradiente & SGD\\
+Basados en momento & Acumular ``velocidad'' para atravesar barrancos y ruido & Momentum, Nesterov\\
+Adaptativos & Dividir entre el tamaño histórico del gradiente & Adagrad, RMSprop, Adadelta\\
+Familia Adam & Momento y adaptación a la vez & Adam, AMSGrad, AdamW, Adamax, Nadam\\
+Escala grande y memoria eficiente & Lotes enormes o modelos gigantes & LAMB, Adafactor, Lion\\
+Basados en signo & Usar solo el signo del momento & Lion\\
+Ortogonalización de matrices & Tratar cada capa como matriz, no como vector & Muon\\
+Aprendizaje en línea con datos dispersos & Regularización L1 para obtener pesos exactamente cero & FTRL\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Los optimizadores de un vistazo}
+
+Además de SGD, Adagrad, RMSprop y Adam (vistos arriba), tres ecuaciones conviene tenerlas a la mano. \textbf{Momentum} (Polyak, 1964) acumula una velocidad: $v_t=\mu v_{t-1}-\eta g_t$, $\theta_t=\theta_{t-1}+v_t$, con $\mu\approx0.9$. \textbf{AdamW} (Loshchilov y Hutter, 2019) saca el \emph{weight decay} del paso adaptativo, porque dentro de Adam la penalización L2 queda dividida entre $\sqrt{\hat v_t}$ y pierde efecto:
+\[
+\theta_t=\theta_{t-1}-\eta\left(\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}+\lambda\,\theta_{t-1}\right).
+\]
+\textbf{Lion} (Chen et al., 2023), descubierto por búsqueda automática de programas, mueve cada peso exactamente $\pm\eta$ según el signo de una mezcla del momento y el gradiente, y solo guarda un momento por peso.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\caption{Resumen de los optimizadores de la Tarea 9.}
+\label{tab:t9-resumen}
+\begin{tabularx}{\textwidth}{@{}l c >{\raggedright\arraybackslash}p{3.1cm} l c >{\raggedright\arraybackslash}X@{}}
+\toprule
+Optimizador & Año & Autores & Familia & Mem.\ extra & Uso típico\\
+\midrule
+SGD & 1951 & Robbins y Monro & Clásico & 0 & Base teórica\\
+Momentum & 1964 & Polyak & Momento & 1 & CNN desde cero\\
+Nesterov & 1983 & Nesterov & Momento & 1 & CNN desde cero\\
+Adagrad & 2011 & Duchi, Hazan, Singer & Adaptativo & 1 & Datos dispersos, NLP\\
+RMSprop & 2012 & Hinton (Coursera) & Adaptativo & 1 & RNN, refuerzo\\
+Adadelta & 2012 & Zeiler & Adaptativo & 2 & Sin ajuste de $\eta$\\
+Adam & 2014/15 & Kingma y Ba & Adam & 2 & Opción por defecto\\
+AMSGrad & 2018 & Reddi, Kale, Kumar & Adam & 3 & Cuando Adam no converge\\
+AdamW & 2017/19 & Loshchilov y Hutter & Adam & 2 & Transformers, ViT\\
+Adamax & 2015 & Kingma y Ba & Adam & 2 & Gradientes ruidosos\\
+Nadam & 2016 & Dozat & Adam & 2 & Alternativa a Adam\\
+FTRL & 2013 & McMahan et al. & En línea & 2 & Modelos lineales dispersos\\
+Lion & 2023 & Chen et al. & Signo & 1 & Modelos grandes, poca memoria\\
+LAMB & 2019/20 & You et al. & Escala grande & 2 & Lotes enormes (BERT)\\
+Adafactor & 2018 & Shazeer y Stern & Mem.\ eficiente & $\approx0$ & Transformers gigantes (T5)\\
+Muon & 2024 & Jordan et al. & Ortogonalización & 1 & LLM, convergencia rápida\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Reglas para elegir}
+
+No hay un optimizador que gane en todos los problemas (teorema \emph{no free lunch}). Las reglas prácticas más útiles para este curso son:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.4cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Situación} & \textbf{Recomendación}\\
+\midrule
+Primer prototipo & Adam, $\eta=10^{-3}$\\
+Transferencia: base congelada & Adam, $10^{-3}$\\
+Ajuste fino de una red preentrenada & Adam o SGD con momento, $\eta$ entre $10^{-5}$ y $10^{-4}$\\
+CNN desde cero, con tiempo y datos & SGD con momento 0.9 (o Nesterov) y un \emph{schedule} de $\eta$\\
+\emph{Weight decay} con un optimizador adaptativo & AdamW en lugar de Adam + L2\\
+Transformers, ViT & AdamW con \emph{warmup} y decaimiento coseno\\
+Datos dispersos & Adagrad, FTRL o Adam\\
+Redes recurrentes & RMSprop o Adam, con \texttt{clipnorm}\\
+Lotes muy grandes / poca memoria & LAMB / Adafactor o Lion\\
+Entrenamiento inestable (\texttt{NaN}) & Bajar $\eta$, \texttt{clipnorm}, cambiar a Adam o AdamW\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Y cinco reglas generales: (1) \textbf{la tasa de aprendizaje importa más que el optimizador}: antes de cambiarlo, prueba $10^{-2}$, $10^{-3}$ y $10^{-4}$; (2) usa \emph{schedules} (\texttt{CosineDecay}, \texttt{ExponentialDecay}) o \texttt{ReduceLROnPlateau}; (3) compara en igualdad de condiciones: misma partición, semilla, épocas y criterio de detención; (4) los valores por defecto son razonables: momento 0.9, $\beta_1=0.9$, $\beta_2=0.999$; (5) si la pérdida de entrenamiento baja y la de validación sube, el problema es sobreajuste, no el optimizador.
+
+\subsection{Conclusión}
+
+Para los problemas del curso (clasificación de imágenes con CNN y transferencia) la combinación práctica es Adam con $10^{-3}$ para entrenar la cabeza y una tasa entre $10^{-5}$ y $10^{-4}$ para el ajuste fino; SGD con momento es la alternativa cuando se entrena desde cero con tiempo suficiente. Los optimizadores más recientes (AdamW, Lion, LAMB, Adafactor, Muon) responden a problemas de escala y de memoria que aparecen en modelos mucho más grandes que los del curso.
+
+\begin{tarea}{Archivos de la Tarea 9}
+Texto completo en el Apéndice~\ref{ap:tarea9} y en el repositorio.\\[4pt]
+\github{Tarea\%209}{Tarea 9/README.md}
+\end{tarea}
+
+\section{Funciones de pérdida}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Problema} & \textbf{Salida} & \textbf{Pérdida en Keras}\\
+\midrule
+Regresión & lineal & \texttt{mean\_squared\_error} (MSE), \texttt{mean\_absolute\_error}, \texttt{huber}\\
+Binario & 1 neurona \texttt{sigmoid} & \texttt{binary\_crossentropy}\\
+Multiclase, etiquetas \emph{one-hot} & \texttt{softmax} & \texttt{categorical\_crossentropy}\\
+Multiclase, etiquetas enteras & \texttt{softmax} & \texttt{sparse\_categorical\_crossentropy}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+La entropía cruzada categórica es $L=-\sum_c y_c\log p_c$: solo cuenta la probabilidad que la red asignó a la clase correcta, y castiga con fuerza las predicciones seguras y equivocadas. El MSE es adecuado cuando se predice un valor continuo y la magnitud del error importa.
+
+\section{Métricas de desempeño en clasificación}
+
+\subsection{La matriz de confusión}
+
+Cruza la clase real (filas) con la predicha (columnas). En la diagonal están los aciertos; fuera de ella, las confusiones. Para una clase ``positiva'':
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \matrix[matrix of nodes,nodes={draw,minimum width=2.6cm,minimum height=0.9cm,align=center},column sep=-\pgflinewidth,row sep=-\pgflinewidth] (m) {
+    |[fill=verdeclaro]| TN (verdadero negativo) & |[fill=rojoclaro]| FP (falso positivo)\\
+    |[fill=rojoclaro]| FN (falso negativo) & |[fill=verdeclaro]| TP (verdadero positivo)\\};
+  \node[above=2pt of m-1-1] {Predicho: negativo};
+  \node[above=2pt of m-1-2] {Predicho: positivo};
+  \node[left=2pt of m-1-1,align=right] {Real:\\negativo};
+  \node[left=2pt of m-2-1,align=right] {Real:\\positivo};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.7}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Métrica} & \textbf{Fórmula} & \textbf{Pregunta que responde}\\
+\midrule
+Exactitud (\emph{accuracy}) & $\dfrac{TP+TN}{TP+TN+FP+FN}$ & ¿Qué fracción acertó en total?\\
+Precisión & $\dfrac{TP}{TP+FP}$ & De lo que dijo ``positivo'', ¿cuánto lo era?\\
+Sensibilidad (\emph{recall}) & $\dfrac{TP}{TP+FN}$ & De los positivos reales, ¿cuántos encontró?\\
+F1 & $2\cdot\dfrac{\text{precisión}\cdot\text{recall}}{\text{precisión}+\text{recall}}$ & Equilibrio entre las dos (media armónica)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{ejemplo}[Ejemplo de clase: detectar el número 5]
+Un clasificador debe decir si un dígito escrito a mano es un 5. De cuatro imágenes que marcó como ``5'', tres lo eran (TP $=3$, FP $=1$, un 6). De cinco cincos reales, encontró tres (FN $=2$).
+\[
+\text{precisión}=\frac{3}{3+1}=0.75,\qquad
+\text{recall}=\frac{3}{3+2}=0.60,\qquad
+F1=2\cdot\frac{0.75\cdot0.60}{0.75+0.60}=0.67 .
+\]
+\end{ejemplo}
+
+En multiclase se calcula cada métrica por clase (una clase contra las demás) y se promedia: \textbf{macro} (promedio simple, todas las clases pesan igual) o \textbf{ponderado} (por el número de ejemplos de cada clase). Con clases desbalanceadas, la exactitud engaña: si el 90\,\% de los frutos están sanos, un modelo que siempre dice ``sano'' tiene 90\,\% de exactitud y no sirve. Por eso en el trabajo final se reportó el F1 macro y cuántos casos de antracnosis se detectaron (capítulo~\ref{cap:final}).
+
+\section{Sobreajuste y regularización}
+
+Un modelo \textbf{sobreajusta} cuando aprende los detalles y el ruido del conjunto de entrenamiento en lugar del patrón general. Se reconoce en las curvas (Figura~\ref{fig:sobreajuste}): la pérdida de entrenamiento sigue bajando, pero la de validación deja de bajar y empieza a subir.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+\begin{axis}[width=8.5cm,height=4.8cm,axis lines=left,xmin=0,xmax=50,ymin=0,ymax=1.1,xlabel={épocas},ylabel={pérdida},xtick=\empty,ytick=\empty,legend style={draw=none,font=\scriptsize,at={(0.98,0.95)},anchor=north east}]
+\addplot[azul,thick,domain=0:50,samples=60]{0.9*exp(-x/9)+0.05};
+\addplot[rojo,thick,domain=0:50,samples=60]{0.85*exp(-x/8)+0.22+0.0002*(x-14)^2*(x>14)};
+\draw[dashed,gris] (axis cs:15,0) -- (axis cs:15,1.0);
+\node[gris,align=center] at (axis cs:21,0.88) {detención\\temprana};
+\legend{entrenamiento, validación}
+\end{axis}
+\end{tikzpicture}
+\caption{Curvas típicas de sobreajuste. El mejor modelo es el de la época en que la pérdida de validación es mínima.}
+\label{fig:sobreajuste}
+\end{figure}
+
+Las técnicas de regularización vistas en clase son:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Aumento de datos} (\emph{data augmentation}): crear variaciones de cada imagen en cada época (rotaciones, desplazamientos, cizallamiento, acercamientos, espejos, cambios de brillo). La red nunca ve dos veces la misma imagen exacta. Solo se aplica al entrenamiento.
+  \item \textbf{Dropout}: en cada paso de entrenamiento se apaga al azar una fracción de las neuronas (por ejemplo 0.5). La red no puede depender de una neurona en particular. En la predicción todas están activas.
+  \item \textbf{Regularización L2 y \emph{weight decay}}: penalizar los pesos grandes. En Adam conviene el \emph{weight decay} desacoplado (AdamW).
+  \item \textbf{Detención temprana} (\texttt{EarlyStopping}): detener cuando la pérdida de validación deja de mejorar y restaurar los mejores pesos.
+  \item \textbf{Normalización por lotes} (\texttt{BatchNormalization}): normaliza las activaciones de cada capa; estabiliza y acelera el entrenamiento y regulariza un poco.
+  \item \textbf{Más datos} o \textbf{transferencia} desde una red preentrenada (capítulo~\ref{cap:transferencia}).
+\end{itemize}
+
+\begin{lstlisting}
+train_datagen = ImageDataGenerator(
+      rescale=1./255,            # normalizar a [0,1]
+      rotation_range=40,         # rotar hasta 40 grados
+      width_shift_range=0.2,     # desplazar 20 % en x
+      height_shift_range=0.2,    # desplazar 20 % en y
+      shear_range=0.2,           # cizallamiento
+      zoom_range=0.2,            # acercamiento hasta 20 %
+      horizontal_flip=True,      # espejo horizontal
+      fill_mode='nearest')       # cómo rellenar lo que queda vacío
+validation_datagen = ImageDataGenerator(rescale=1./255)   # sin aumento
+\end{lstlisting}
+
+\section{Ejemplo de clase: perros y gatos}
+
+El notebook \emph{Perros y gatos} usa un subconjunto pequeño: 2000 imágenes de entrenamiento (1000 por clase), 1000 de validación y 1000 de prueba, a $150\times150$. Compara tres estrategias:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X c@{}}
+\toprule
+\textbf{Modelo} & \textbf{Estrategia} & \textbf{Exactitud}\\
+\midrule
+DA & CNN propia desde cero (Conv 32-64-128-128 con max pooling, Dense 512, salida sigmoide) con aumento de datos, RMSprop $10^{-4}$, 100 épocas & 0.78\\
+FE & VGG16 preentrenada y congelada como extractor de características + Dense 256 + sigmoide & 0.90\\
+FT & VGG16 con el último bloque descongelado (ajuste fino), 25 épocas & 0.87\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Con solo 2000 imágenes, la red entrenada desde cero llega a 78\,\% incluso con aumento de datos; aprovechar lo que VGG16 aprendió en ImageNet sube a 87--90\,\%. Las dos estrategias con VGG16 se explican en el capítulo~\ref{cap:transferencia}.
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item SGD da el mismo paso a todos los pesos; Adagrad y RMSprop lo escalan por peso; Adam suma momento y escalado.
+  \item La pérdida depende de la salida: MSE (regresión), entropía cruzada binaria (sigmoide), categórica (softmax).
+  \item Precisión $=TP/(TP+FP)$; recall $=TP/(TP+FN)$; F1 combina ambas. Con clases desbalanceadas, no basta la exactitud.
+  \item Sobreajuste: validación empeora mientras entrenamiento mejora. Se combate con aumento de datos, dropout, \emph{weight decay}, detención temprana y transferencia.
+\end{itemize}
+\end{ideas}
+
+\begin{codigo}
+\colab{Codigos_de_clase/Clase17_Perros_y_gatos_DA_FE_FT.ipynb}{Clase17\_Perros\_y\_gatos\_DA\_FE\_FT.ipynb}\\[3pt]
+{\footnotesize Requiere el archivo \texttt{cats\_and\_dogs\_small.zip}, que se sube a la sesión.}
+\end{codigo}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Aplicar aumento de datos a validación o prueba.
+  \item Evaluar con el conjunto de validación creyendo que es el de prueba. En el notebook de perros y gatos, los generadores de prueba de los modelos DA y FE apuntan a \texttt{validation\_dir}; solo el modelo FT usa \texttt{test\_dir}.
+  \item Calcular \texttt{steps\_per\_epoch} con un tamaño de lote distinto del que usa el generador: con lotes de 20 y $2000/40=50$ pasos, cada época solo recorre la mitad del entrenamiento.
+  \item Cambiar de optimizador sin antes probar otras tasas de aprendizaje.
+  \item Reportar solo la exactitud con clases desbalanceadas.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item ¿Por qué Adagrad deja de aprender y RMSprop no?
+  \item Un modelo tiene TP $=40$, FP $=10$, FN $=20$, TN $=130$. Calcula exactitud, precisión, recall y F1.
+  \item ¿Qué verías en las curvas si el modelo está \emph{sub}ajustado?
+  \item ¿Por qué el dropout se desactiva al predecir?
+\end{enumerate}
+\end{repaso}

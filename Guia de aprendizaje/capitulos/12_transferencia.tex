@@ -1,0 +1,184 @@
+\chapter{Aprendizaje por transferencia y ajuste fino}\label{cap:transferencia}
+
+\clases{Clase 18 · 26 de octubre de 2026 · Aprendizaje por transferencia y ajuste fino en redes convolucionales\\
+Clase 19 · 29 de octubre de 2026 · Transferencia y ajuste fino con VGG16 (perros y gatos)\\
+Clase 23 · 19 de noviembre de 2026 · Entrenamiento de VGG16 por ajuste fino (manzanas)}
+
+\section{La idea}
+
+Entrenar una red profunda desde cero exige muchos datos (cientos de miles de imágenes) y mucho tiempo de cómputo, a veces días o semanas. El \textbf{aprendizaje por transferencia} (\emph{transfer learning}) evita ese costo: se toma una red ya entrenada en un conjunto enorme como ImageNet y se reutiliza lo que aprendió.
+
+Funciona porque las capas de una CNN aprenden de lo general a lo particular (Figura~\ref{fig:tl}). Las primeras capas detectan rasgos simples (bordes, colores, texturas) que sirven para cualquier imagen; las intermedias, formas; las últimas, rasgos de alto nivel propios de las 1000 clases de ImageNet; y las capas densas finales deciden entre esas clases. Para un problema nuevo se conservan las capas generales y se reemplaza el clasificador.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize,>=Stealth,
+  c/.style={draw,rounded corners=2pt,minimum width=1.75cm,minimum height=0.9cm,align=center},
+  f/.style={draw,minimum width=0.35cm,minimum height=1.1cm}]
+  \node[anchor=east,font=\sffamily\scriptsize\bfseries,align=right] at (-0.2,0) {Red\\preentrenada\\(ImageNet)};
+  \node[c,fill=verdeclaro] (a1) at (1.1,0) {Rasgos\\simples};
+  \node[c,fill=verdeclaro,right=0.35cm of a1] (a2) {Formas};
+  \node[c,fill=verdeclaro,right=0.35cm of a2] (a3) {Rasgos de\\alto nivel};
+  \node[f,fill=gris!30,right=0.4cm of a3] (a4) {}; \node[f,fill=gris!30,right=0.1cm of a4] (a5) {};
+  \node[right=0.2cm of a5,align=left] (a6) {64\,\% gato\\33\,\% perro\\0.1\,\% barco};
+  \draw[->] (a1)--(a2); \draw[->] (a2)--(a3); \draw[->] (a3)--(a4);
+  \node[anchor=east,font=\sffamily\scriptsize\bfseries,align=right] at (-0.2,-2.1) {Red nueva\\(nuestro\\problema)};
+  \node[c,fill=verdeclaro,dashed] (b1) at (1.1,-2.1) {Rasgos\\simples};
+  \node[c,fill=verdeclaro,dashed,right=0.35cm of b1] (b2) {Formas};
+  \node[c,fill=verdeclaro,dashed,right=0.35cm of b2] (b3) {Rasgos de\\alto nivel};
+  \node[f,fill=rojoclaro,right=0.4cm of b3] (b4) {}; \node[f,fill=rojoclaro,right=0.1cm of b4] (b5) {};
+  \node[right=0.2cm of b5,align=left] (b6) {90\,\% sano\\9\,\% roña\\1\,\% antracnosis};
+  \draw[->] (b1)--(b2); \draw[->] (b2)--(b3); \draw[->] (b3)--(b4);
+  \draw[->,azul,thick] (a2.south)--node[right,font=\scriptsize]{se transfieren los pesos}(b2.north);
+  \node[rojo,below=0.15cm of b4,xshift=0.2cm] {se entrena desde cero};
+\end{tikzpicture}
+\caption{Transferencia: se copian las capas convolucionales y se entrena un clasificador nuevo.}
+\label{fig:tl}
+\end{figure}
+
+\section{Dos estrategias}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Extracción de características} (\emph{feature extraction}). La base convolucional se \textbf{congela} y solo se entrena la cabeza nueva (en Keras, \texttt{trainable=False} en las capas de la base). Es rápido, necesita pocos datos y casi no sobreajusta.
+  \item \textbf{Ajuste fino} (\emph{fine-tuning}). Además de la cabeza, se \textbf{descongelan los bloques superiores} de la base y se reentrenan con una tasa de aprendizaje pequeña, para adaptar los rasgos de alto nivel al problema nuevo. Las capas inferiores siguen congeladas.
+\end{enumerate}
+
+El ajuste fino se hace siempre \emph{después} de entrenar la cabeza nueva (en dos fases). Si se descongela la base desde el principio, los gradientes grandes de una cabeza aleatoria destruyen lo que la base aprendió en ImageNet. Por eso en la fase de ajuste fino la tasa de aprendizaje se reduce entre 10 y 100 veces.
+
+\section{Cuatro casos según los datos}
+
+La decisión de cuánto conservar y cuánto reentrenar depende de dos cosas: el \textbf{tamaño} del conjunto nuevo y su \textbf{parecido} con los datos originales (Figura~\ref{fig:cuatro_casos}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,
+  q/.style={draw,minimum width=4.2cm,minimum height=1.5cm,align=center}]
+  \node[q,fill=verdeclaro] (q1) at (0,0) {\textbf{Caso 3}\\Ajuste fino};
+  \node[q,fill=ambarclaro] (q2) at (4.2,0) {\textbf{Caso 4}\\Ajuste fino o\\reentrenar};
+  \node[q,fill=azulclaro] (q3) at (0,-1.5) {\textbf{Caso 1}\\Final de la ConvNet};
+  \node[q,fill=rojoclaro] (q4) at (4.2,-1.5) {\textbf{Caso 2}\\Inicio de la ConvNet};
+  \node[above=2pt of q1] {Datos similares};
+  \node[above=2pt of q2] {Datos diferentes};
+  \node[rotate=90,anchor=south] at ([xshift=-2.2cm]q1.center) {Conjunto grande};
+  \node[rotate=90,anchor=south] at ([xshift=-2.2cm]q3.center) {Conjunto pequeño};
+\end{tikzpicture}
+\caption{Estrategia de transferencia según el tamaño y el parecido del conjunto nuevo.}
+\label{fig:cuatro_casos}
+\end{figure}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Caso} & \textbf{Qué hacer}\\
+\midrule
+1. Pequeño y similar & Cortar el final de la red y agregar una capa densa nueva con tantas neuronas como clases; inicializarla al azar; \textbf{congelar todos} los pesos preentrenados y entrenar solo la capa nueva. Con pocos datos, reentrenar más capas llevaría a sobreajuste.\\
+2. Pequeño y diferente & Cortar la mayoría de las capas preentrenadas, conservando solo las del \textbf{inicio} (rasgos genéricos), agregar la capa nueva y congelar lo conservado. El sobreajuste sigue siendo un riesgo.\\
+3. Grande y similar & Reemplazar la última capa, inicializar el resto con los pesos preentrenados y \textbf{reentrenar toda la red} (ajuste fino). Con muchos datos no preocupa el sobreajuste.\\
+4. Grande y diferente & Reemplazar la última capa y reentrenar la red desde cero, o bien, como en el caso 3, partir de los pesos preentrenados, que suele acelerar el entrenamiento.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Los problemas del curso (perros y gatos, manzanas, aguacates) son conjuntos \emph{pequeños} de imágenes naturales, parecidas a las de ImageNet: casos 1 y 3, extracción de características seguida de un ajuste fino moderado.
+
+\section{Implementación en Keras}
+
+\subsection{Extracción de características (perros y gatos)}
+
+\begin{lstlisting}
+from keras.applications import VGG16
+base = VGG16(input_shape=(150, 150, 3), include_top=False, weights='imagenet')
+for layer in base.layers:
+    layer.trainable = False          # congelar la base
+
+modelFE = Sequential([base,
+                      Flatten(),
+                      Dense(256, activation='relu'),
+                      Dense(1, activation='sigmoid')])
+modelFE.compile(loss='binary_crossentropy',
+                optimizer=RMSprop(learning_rate=1e-4), metrics=['acc'])
+\end{lstlisting}
+
+\texttt{include\_top=False} quita las tres capas densas de ImageNet. Con entrada de $150\times150$, la base entrega $4\times4\times512$, es decir, 8192 valores tras el \emph{flatten}. Conteo de parámetros:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Base VGG16 (congelada) & 14\,714\,688\\
+Dense 256: $(8192+1)\cdot256$ & 2\,097\,408\\
+Dense 1: $256+1$ & 257\\
+\midrule
+Total (entrenables: 2\,097\,665) & 16\,812\,353\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Ajuste fino}
+
+Se descongelan las capas a partir de un nombre dado. En el notebook de perros y gatos se descongeló solo \texttt{block5\_conv3}; en el de manzanas, lo mismo; en el trabajo final, todo el bloque 5 desde \texttt{block5\_conv1}.
+
+\begin{lstlisting}
+base.trainable = True
+set_trainable = False
+for layer in base.layers:
+    if layer.name == 'block5_conv3':     # desde aquí se entrena
+        set_trainable = True
+    layer.trainable = set_trainable
+# después: compilar de nuevo con una tasa menor (1e-5) y entrenar
+\end{lstlisting}
+
+Tras cambiar \texttt{trainable} hay que \textbf{volver a compilar} el modelo; si no, el cambio no tiene efecto.
+
+\section{Resultados de clase}
+
+\subsection{Perros y gatos (clases 17 y 19)}
+
+Con 2000 imágenes de entrenamiento: CNN desde cero con aumento de datos, 0.78 de exactitud; VGG16 congelada como extractor, 0.90; VGG16 con ajuste fino del último bloque, 0.87. La transferencia ganó por más de 10 puntos. (Las cifras de los dos primeros modelos se midieron sobre el conjunto de validación; ver los errores comunes del capítulo~\ref{cap:regularizacion}.)
+
+\subsection{Manzanas con VGG16 (clase 23)}
+
+Cuatro variedades de manzana (Gala, Golden, Granny Smith y Red Delicious) a $256\times256$, con aumento de datos, VGG16 con \texttt{block5\_conv3} descongelada y una cabeza \texttt{Flatten} $\to$ Dense 4096 $\to$ Dense 512 $\to$ Dense 4 (\texttt{softmax}). Se entrenó hasta 50 épocas con RMSprop ($10^{-4}$), \texttt{ModelCheckpoint} para guardar el mejor modelo y \texttt{EarlyStopping} con paciencia de 10.
+
+En las 361 imágenes de prueba la exactitud fue de 100\,\%. Dos observaciones:
+
+\begin{itemize}[leftmargin=*]
+  \item El modelo tiene 151 millones de parámetros, casi todos en la primera densa: con entrada de $256\times256$ la base entrega $8\times8\times512=32\,768$ valores, y $32\,768\times4096\approx134$ millones de pesos. Un \texttt{GlobalAveragePooling2D} en lugar del \texttt{Flatten} reduciría esa capa a unos 2 millones.
+  \item Un 100\,\% indica que el problema es fácil (las variedades se distinguen por el color) o que las particiones contienen fotografías muy parecidas entre sí. Antes de creerlo, hay que revisar que no haya versiones de la misma fotografía en entrenamiento y en prueba: es exactamente el problema de fuga de datos que se estudió en el trabajo final (capítulo~\ref{cap:final}).
+\end{itemize}
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item Transferencia: reutilizar una red preentrenada en ImageNet; se conservan las capas convolucionales y se cambia el clasificador.
+  \item Extracción de características: base congelada. Ajuste fino: descongelar los bloques superiores con una tasa de aprendizaje 10--100 veces menor, después de entrenar la cabeza.
+  \item Conjunto pequeño: congelar casi todo. Grande: ajustar más capas.
+  \item Recompilar después de cambiar \texttt{trainable}.
+\end{itemize}
+\end{ideas}
+
+\begin{codigo}
+\colab{Codigos_de_clase/Clase17_Perros_y_gatos_DA_FE_FT.ipynb}{Clase17\_Perros\_y\_gatos\_DA\_FE\_FT.ipynb}\\[3pt]
+\colab{Codigos_de_clase/Clase23_Manzanas_VGG16_ajuste_fino.ipynb}{Clase23\_Manzanas\_VGG16\_ajuste\_fino.ipynb}\\[3pt]
+{\footnotesize El de manzanas lee el conjunto comprimido desde Google Drive.}
+\end{codigo}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Descongelar la base desde la primera época, con la cabeza aún aleatoria.
+  \item Ajustar con la misma tasa de aprendizaje de la fase congelada.
+  \item No usar el preprocesamiento de la red preentrenada (VGG16 espera \texttt{preprocess\_input}; reescalar a $[0,1]$ funciona, pero no es lo que vio en ImageNet).
+  \item Descongelar las capas de \texttt{BatchNormalization} de redes como EfficientNet con lotes pequeños: sus estadísticas se arruinan.
+  \item Creer un 100\,\% sin revisar cómo se partieron los datos.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item ¿Por qué las primeras capas de una CNN se pueden reutilizar en casi cualquier problema de imágenes?
+  \item Clasifica en uno de los cuatro casos: 500 radiografías de tórax con una red preentrenada en ImageNet.
+  \item Calcula los parámetros entrenables de la cabeza de manzanas si se usa GAP en lugar de \texttt{Flatten}.
+  \item ¿Qué pasa si se cambia \texttt{trainable} y no se recompila?
+\end{enumerate}
+\end{repaso}

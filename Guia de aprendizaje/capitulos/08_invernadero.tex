@@ -1,0 +1,292 @@
+\chapter{Control neuronal de un invernadero}\label{cap:invernadero}
+
+\clases{Clase 13 · 5 de octubre de 2026 · Controladores neuronales y procesamiento de imágenes para invernadero (segunda parte)}
+
+\section{El problema}
+
+Se quiere automatizar un cultivo hidropónico de vegetales. Cada cultivo tiene requerimientos de temperatura, humedad e intensidad luminosa que además cambian con la hora del día. El controlador tiene cuatro entradas y cinco salidas:
+
+\begin{center}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Entrada} & \textbf{Rango} & \textbf{Salida} & \textbf{Niveles}\\
+\midrule
+Temperatura & 0--40 $^\circ$C & Resistencia (calefacción) & apagada, media, máxima\\
+Hora & mañana, día, noche & Ventilador & apagado, medio, máximo\\
+Luminosidad & 0--1000 & Persianas & cerradas, medio abiertas, abiertas\\
+Humedad relativa & 0--100\,\% & Luces & apagadas, encendidas\\
+ & & Humidificador & apagado, encendido\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Las reglas que debe cumplir el controlador las da el experto y se detallan en la sección~\ref{sec:tarea8}. Es un problema muy parecido al que la Tarea 7 resolvió con lógica difusa (sección~\ref{sec:tarea7}); aquí se resuelve con una red neuronal que aprende de ejemplos.
+
+\section{Primera propuesta de clase y su limitación}
+
+En clase se mostró un MLP en Keras con dos capas ocultas de 16 neuronas ReLU, una capa de salida de cinco neuronas con \texttt{softmax} y una partición 80/20. La observación importante es que \texttt{softmax} obliga a que las cinco salidas sumen 1, como si solo un actuador pudiera estar activo. Pero en el invernadero varios actuadores trabajan a la vez y cada uno tiene sus propios niveles. Es un problema de \textbf{cinco clasificaciones simultáneas}, no una clasificación entre cinco clases.
+
+\section{Tarea 8: control neuronal del invernadero}\label{sec:tarea8}
+
+\subsection{Planteamiento}
+
+La Tarea 8 pidió resolver el problema del invernadero con una red neuronal que aprenda las reglas del experto a partir de ejemplos. El esquema físico es un Arduino UNO que lee un sensor de temperatura y humedad y un sensor de luz, y acciona cinco actuadores:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\sffamily\scriptsize,
+  b/.style={draw,rounded corners=3pt,align=center,minimum height=0.7cm,minimum width=2.6cm}]
+  \node[b,fill=verdeuach,text=white,font=\sffamily\small\bfseries,minimum height=1.2cm] (ard) at (0,0) {Arduino UNO};
+  \node[b,fill=ambarclaro] (s1) at (-4.4,0.55) {Sensor de\\temperatura / humedad};
+  \node[b,fill=ambarclaro] (s2) at (-4.4,-0.55) {Sensor de luz};
+  \draw[->] (s1.east) -- node[above,font=\tiny]{temp./hum.} (s1.east -| ard.west);
+  \draw[->] (s2.east) -- node[above,font=\tiny]{luz} (s2.east -| ard.west);
+  \draw (ard.east) -- (2.0,0);
+  \foreach \n/\y/\t in {Luces/1.8/PWM o relé,Persianas/0.9/motor,Resistencia/0/PWM o relé,Ventilador/-0.9/PWM o relé,Humidificador/-1.8/relé}{
+    \node[b,fill=rojoclaro] (a\n) at (5.2,\y) {\n};
+    \draw[->] (2.0,\y) -- node[above,font=\tiny]{\t} (a\n.west);
+  }
+  \draw (2.0,1.8) -- (2.0,-1.8);
+  \node[b,fill=verdeclaro,minimum width=4.2cm] (c) at (0.4,-2.9) {Plantas / cultivo hidropónico};
+  \draw[->,gris,dashed] (aHumidificador.south) |- node[pos=0.7,below,font=\tiny]{acción} (c.east);
+  \draw[->,gris,dashed] (c.west) -| node[pos=0.25,below,font=\tiny]{medición} (s2.south);
+\end{tikzpicture}
+\caption{Esquema simplificado del invernadero de la Tarea 8.}
+\end{figure}
+
+En la red, la hora es categórica (0 mañana, 1 día, 2 noche); resistencia, ventilador y persianas tienen tres niveles (0, 1, 2), y luces y humidificador dos (0, 1).
+
+\subsection{Reglas del experto}
+
+Las reglas del enunciado se agrupan en tres bloques. Así quedaron programadas en el generador de datos:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+& Condición & Acción\\
+\midrule
+1.1 & $T<5$ $^\circ$C & Resistencia máxima (2), ventilador apagado (0), a cualquier hora\\
+1.2 & $5\le T\le15$ & Resistencia media (1) solo de día, apagada en la mañana y la noche; ventilador apagado\\
+1.3 & $16\le T\le21$ & Resistencia media solo de día; ventilador medio (1)\\
+1.4--1.5 & $T\ge22$ & Resistencia apagada; ventilador máximo (2)\\
+\midrule
+2.1--2.2 & Día y luz $\le300$ & Persianas abiertas (2), luces encendidas\\
+2.3 & Día y $300<$ luz $\le700$ & Persianas a la mitad (1), luces apagadas\\
+2.4 & Día y luz $>700$ & Persianas cerradas (0), luces apagadas\\
+ & Mañana o noche & Persianas cerradas y luces apagadas, sin importar la luz\\
+\midrule
+3.1 & Humedad $<40$\,\% & Humidificador encendido; ventilador apagado\\
+3.2 & $40\le$ humedad $\le70$\,\% & Humidificador apagado; ventilador apagado\\
+3.3 & Humedad $>70$\,\% & Humidificador apagado; ventilador medio (1)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Al programarlas se resolvieron dos detalles del enunciado. Las reglas 1.4 y 1.5 (de 22 a 32 $^\circ$C y más de 32 $^\circ$C) piden lo mismo, igual que 2.1 y 2.2 (menos de 200 y de 200 a 300 lúmenes), así que cada par se trató como una sola regla; y los intervalos de luz se hicieron contiguos (hasta 300, de 301 a 700, más de 700). Además, temperatura y humedad pueden pedir niveles distintos de ventilador: el conflicto se resolvió con el \textbf{mayor} de los dos.
+
+\subsection{Datos}
+
+Como no había mediciones del invernadero, \texttt{generador\_datos.py} sorteó 1000 combinaciones de entrada dentro de sus rangos (temperatura de 0 a 40, hora de 0 a 2, luz de 0 a 1000, humedad de 0 a 100) y les aplicó las reglas. El resultado es \texttt{dataset\_invernadero.csv}. Algunos ejemplos:
+
+\begin{center}
+\small
+\begin{tabular}{@{}cccc|ccccc@{}}
+\toprule
+Temp. & Hora & Luz & Hum. & Resist. & Ventil. & Persianas & Luces & Humidif.\\
+\midrule
+4 & 0 & 150 & 30 & 2 & 0 & 0 & 0 & 1\\
+10 & 1 & 250 & 50 & 1 & 0 & 2 & 1 & 0\\
+18 & 2 & 500 & 75 & 0 & 1 & 0 & 0 & 0\\
+25 & 0 & 800 & 65 & 0 & 2 & 0 & 0 & 0\\
+35 & 1 & 100 & 45 & 0 & 2 & 2 & 1 & 0\\
+20 & 1 & 650 & 85 & 1 & 1 & 1 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Antes de entrar a la red, las variables continuas se escalaron a $[0,1]$ (temperatura/40, luz/1000, humedad/100) y la hora se codificó con \emph{one-hot} (mañana, día, noche), porque no es una cantidad: la noche (2) no es ``el doble'' del día (1). La entrada queda con seis valores.
+
+\subsection{Arquitectura}
+
+Con la API funcional de Keras se construyó un \textbf{tronco común} de tres capas densas (64, 64 y 32 neuronas ReLU) y cinco \textbf{cabezas} de salida independientes (Figura~\ref{fig:cabezas}). Así el problema se trata como cinco clasificaciones simultáneas, y cada actuador recibe la salida que corresponde a su naturaleza:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\sffamily\scriptsize,
+  b/.style={draw,rounded corners=2pt,align=center,minimum height=0.7cm},
+  h/.style={b,fill=verdeclaro,minimum width=3.6cm}]
+  \node[b,fill=ambarclaro,minimum height=3.6cm,minimum width=1.6cm] (in) {Entrada\\6 valores\\[2pt] $T$, $L$, $H$\\mañana\\día\\noche};
+  \node[b,fill=azulclaro,minimum height=3.6cm,right=0.6cm of in] (d1) {Dense\\64\\ReLU};
+  \node[b,fill=azulclaro,minimum height=3.6cm,right=0.3cm of d1] (d2) {Dense\\64\\ReLU};
+  \node[b,fill=azulclaro,minimum height=3.6cm,right=0.3cm of d2] (d3) {Dense\\32\\ReLU};
+  \node[h,right=1.2cm of d3,yshift=1.6cm] (o1) {Resistencia: 3, softmax};
+  \node[h,below=0.12cm of o1] (o2) {Ventilador: 3, softmax};
+  \node[h,below=0.12cm of o2] (o3) {Persianas: 3, softmax};
+  \node[h,below=0.12cm of o3] (o4) {Luces: 1, sigmoide};
+  \node[h,below=0.12cm of o4] (o5) {Humidificador: 1, sigmoide};
+  \draw[->] (in)--(d1); \draw[->] (d1)--(d2); \draw[->] (d2)--(d3);
+  \foreach \i in {1,...,5} \draw[->] (d3.east)--(o\i.west);
+\end{tikzpicture}
+\caption{Red de la Tarea 8: un tronco compartido y una cabeza por actuador.}
+\label{fig:cabezas}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+  \item Resistencia, ventilador y persianas: \texttt{softmax} de 3 neuronas, que da la probabilidad de cada nivel; se elige el más probable. Su pérdida es \texttt{sparse\_\allowbreak categorical\_\allowbreak crossentropy}, porque las etiquetas son enteros 0, 1, 2.
+  \item Luces y humidificador: una neurona \texttt{sigmoid}, que se considera encendida si la salida supera 0.5. Su pérdida es la entropía cruzada binaria (\texttt{binary\_\allowbreak crossentropy}).
+  \item La pérdida total es la suma de las cinco.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcr@{}}
+\toprule
+Capa & Salida & Parámetros\\
+\midrule
+Dense (ReLU) & 64 & $6\cdot64+64=448$\\
+Dense (ReLU) & 64 & $64\cdot64+64=4160$\\
+Dense (ReLU) & 32 & $64\cdot32+32=2080$\\
+Resistencia, Ventilador, Persianas & $3$ c/u & $3\times(32\cdot3+3)=297$\\
+Luces, Humidificador & $1$ c/u & $2\times(32+1)=66$\\
+\midrule
+Total & & 7051\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}
+entrada = keras.Input(shape=(6,))
+x = layers.Dense(64, activation='relu')(entrada)
+x = layers.Dense(64, activation='relu')(x)
+x = layers.Dense(32, activation='relu')(x)
+
+SALIDAS = {'Resistencia': 3, 'Ventilador': 3, 'Persianas': 3,
+           'Luces': 2, 'Humidificador': 2}
+salidas = {}
+for nombre, n in SALIDAS.items():
+    if n == 3:
+        salidas[nombre] = layers.Dense(3, activation='softmax', name=nombre)(x)
+    else:
+        salidas[nombre] = layers.Dense(1, activation='sigmoid', name=nombre)(x)
+model = keras.Model(entrada, salidas)
+
+model.compile(optimizer=keras.optimizers.Adam(learning_rate=0.003),
+    loss={k: 'sparse_categorical_crossentropy' if n == 3 else 'binary_crossentropy'
+          for k, n in SALIDAS.items()},
+    metrics={k: 'accuracy' for k in SALIDAS})
+\end{lstlisting}
+
+\subsection{Entrenamiento}
+
+\begin{itemize}[leftmargin=*]
+  \item Partición 80/20 (800 casos de entrenamiento y 200 de prueba), \textbf{estratificada} por el nivel del ventilador para que todos sus niveles aparezcan en ambas partes. Del entrenamiento se separó otro 15\,\% para validación.
+  \item Adam con tasa inicial de 0.003 y lotes de 32, con un máximo de 1500 épocas.
+  \item \textbf{Detención temprana} (\texttt{EarlyStopping}): si la pérdida de validación no mejora en 60 épocas, se detiene y se restauran los mejores pesos. Así no hay que adivinar el número de épocas.
+  \item \textbf{Reducción de la tasa de aprendizaje} (\texttt{ReduceLROnPlateau}): la divide entre 2 si la pérdida se estanca 20 épocas, con un mínimo de $10^{-5}$.
+\end{itemize}
+
+\begin{lstlisting}
+callbacks = [
+    keras.callbacks.EarlyStopping(monitor='val_loss', patience=60, restore_best_weights=True),
+    keras.callbacks.ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=20, min_lr=1e-5),
+]
+history = model.fit(X_train, y_train, validation_split=0.15,
+                    epochs=1500, batch_size=32, callbacks=callbacks, verbose=0)
+\end{lstlisting}
+
+\subsection{Resultados}
+
+La detención temprana terminó el entrenamiento en la época 203. Sobre los 200 casos de prueba:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Actuador & Exactitud en prueba\\
+\midrule
+Resistencia & 97\,\%\\
+Ventilador & 99\,\%\\
+Persianas & 99\,\%\\
+Luces & 100\,\%\\
+Humidificador & 99\,\%\\
+\midrule
+\textbf{Las cinco salidas correctas a la vez} & \textbf{95\,\%}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Las matrices de confusión (filas: nivel real; columnas: nivel predicho) muestran dónde se equivoca:
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}c@{\hspace{1.6em}}c@{\hspace{1.6em}}c@{\hspace{1.6em}}c@{\hspace{1.6em}}c@{}}
+Resistencia & Ventilador & Persianas & Luces & Humidificador\\[2pt]
+$\begin{bmatrix}149&0&2\\0&23&2\\0&2&22\end{bmatrix}$ &
+$\begin{bmatrix}54&0&0\\1&48&0\\0&1&96\end{bmatrix}$ &
+$\begin{bmatrix}151&1&0\\0&30&1\\0&0&17\end{bmatrix}$ &
+$\begin{bmatrix}183&0\\0&17\end{bmatrix}$ &
+$\begin{bmatrix}119&1\\1&79\end{bmatrix}$
+\end{tabular}
+\end{center}
+
+La resistencia concentra los errores. Los seis involucran el nivel máximo, que solo existe por debajo de 5 $^\circ$C, así que están en esa frontera: ahí la regla cambia de golpe (de máxima a apagada o media, según la hora) y caen pocos ejemplos de cada lado. Los demás errores son casos aislados en fronteras de luz o de humedad. Para el caso de 18 $^\circ$C, de día, luz 250 y humedad 80\,\%, la red responde resistencia media, ventilador medio, persianas abiertas, luces encendidas y humidificador apagado, exactamente lo que piden las reglas.
+
+\subsection{Conclusión}
+
+Una red con un tronco compartido y cinco cabezas aprendió las reglas del invernadero con 95\,\% de casos completamente correctos y más de 97\,\% en cada actuador. Las decisiones de diseño importan tanto como la red: una cabeza por actuador con la activación y la pérdida adecuadas, entradas escaladas, la hora en \emph{one-hot}, partición estratificada y detención temprana. Los errores que quedan están en las fronteras duras de las reglas (como los 5 $^\circ$C); se reducirían con más ejemplos cerca de esas fronteras o generando los datos de forma sistemática en lugar de aleatoria. Por último, como los datos salieron de las mismas reglas, la red solo puede aprender esas reglas: su ventaja real aparecería al entrenarla con mediciones del invernadero.
+
+\begin{tarea}{Archivos de la Tarea 8}
+\colab{Tarea\%208/red_invernadero.ipynb}{Tarea 8/red\_invernadero.ipynb}\\[3pt]
+\github{Tarea\%208}{Tarea 8/ (generador\_datos.py y dataset\_invernadero.csv)}
+\end{tarea}
+
+\section{Difuso contra neuronal}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \textbf{Sistema difuso (Tarea 7)} & \textbf{Red neuronal (Tarea 8)}\\
+\midrule
+Conocimiento & Reglas escritas por el experto & Aprendido de ejemplos\\
+Salida & Continua (0 a 5), transiciones suaves & Niveles discretos por clasificación\\
+Interpretación & Cada regla se lee y se audita & Hay que analizar los pesos o las predicciones\\
+Cambiar el comportamiento & Editar reglas o funciones & Cambiar los datos y reentrenar\\
+Necesita datos & No & Sí (aquí, generados con las reglas)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Cuando los datos se generan con las mismas reglas, la red solo puede aprender esas reglas. Su ventaja aparece cuando se entrena con mediciones reales del invernadero, que incluyen relaciones que el experto no escribió.
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item Varios actuadores simultáneos $\Rightarrow$ varias cabezas de salida, cada una con su activación y su pérdida.
+  \item \texttt{softmax} para niveles excluyentes de un mismo actuador; \texttt{sigmoid} para encendido/apagado.
+  \item Escalar entradas continuas y codificar con \emph{one-hot} las categóricas.
+  \item Detención temprana y reducción de la tasa de aprendizaje evitan fijar las épocas a mano.
+\end{itemize}
+\end{ideas}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Usar una sola \texttt{softmax} para actuadores que funcionan al mismo tiempo.
+  \item Meter la hora como 0, 1, 2 en una sola entrada numérica.
+  \item No estratificar la partición cuando un nivel es poco frecuente: puede no aparecer en prueba.
+  \item Evaluar cada actuador por separado y no revisar cuántos casos quedan completamente bien.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item Según las reglas, ¿qué deben hacer los cinco actuadores con 18 $^\circ$C, de día, luz 250 y humedad 80\,\%?
+  \item ¿Por qué se usa \texttt{sparse\_categorical\_crossentropy} y no \texttt{categorical\_crossentropy}?
+  \item ¿Qué ventaja tiene el tronco compartido sobre cinco redes independientes?
+  \item ¿En qué situación preferirías el controlador difuso y en cuál el neuronal?
+\end{enumerate}
+\end{repaso}

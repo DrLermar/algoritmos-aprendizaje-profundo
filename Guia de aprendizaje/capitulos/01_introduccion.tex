@@ -1,0 +1,158 @@
+\chapter{Inteligencia artificial, aprendizaje automático y aprendizaje profundo}\label{cap:intro}
+
+\clases{Clase 1 · 17 de agosto de 2026 · Introducción a los algoritmos de aprendizaje profundo\\
+Clase 2 · 20 de agosto de 2026 · La inteligencia artificial en la agricultura de precisión}
+
+\section{Tres términos que se suelen confundir}
+
+La \textbf{inteligencia artificial} (IA) es el campo que busca que una máquina realice tareas que asociamos con la inteligencia: percibir, razonar, decidir. Dentro de ella, el \textbf{aprendizaje automático} (\emph{machine learning}, ML) agrupa los métodos que \emph{aprenden de datos}: en lugar de programar las reglas a mano, se le muestran ejemplos al algoritmo y este ajusta sus parámetros para reproducir la relación entre entradas y salidas. El \textbf{aprendizaje profundo} (\emph{deep learning}, DL) es un subconjunto del aprendizaje automático que usa redes neuronales con muchas capas, capaces de aprender por sí mismas las características útiles de los datos crudos (píxeles, señales, texto).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\small]
+  \draw[fill=verdeclaro,draw=verdeuach,line width=1pt] (0,0) ellipse (6.2cm and 2.6cm);
+  \draw[fill=azulclaro,draw=azul,line width=1pt] (1.1,-0.25) ellipse (4.4cm and 1.95cm);
+  \draw[fill=ambarclaro,draw=ambar,line width=1pt] (2.2,-0.45) ellipse (2.4cm and 1.25cm);
+  \node[verdeuach,font=\sffamily\bfseries] at (-0.4,2.2) {Inteligencia artificial};
+  \node[verdeuach,align=center,font=\sffamily\scriptsize] at (-4.7,-0.1) {sistemas expertos\\lógica difusa\\búsqueda};
+  \node[azul,font=\sffamily\bfseries] at (-0.6,1.05) {Aprendizaje automático};
+  \node[azul,align=center,font=\sffamily\scriptsize] at (-1.6,-0.6) {regresión, árboles,\\K-Means, perceptrón};
+  \node[ambar!80!black,font=\sffamily\bfseries,align=center] at (2.2,-0.2) {Aprendizaje\\profundo};
+  \node[ambar!80!black,font=\sffamily\scriptsize,align=center] at (2.2,-1.05) {MLP, CNN, ResNet};
+\end{tikzpicture}
+\caption{El aprendizaje profundo es una parte del aprendizaje automático, que a su vez es una parte de la inteligencia artificial. La lógica difusa (capítulo~\ref{cap:difusa}) es IA, pero no aprende de datos.}
+\label{fig:ia_ml_dl}
+\end{figure}
+
+La diferencia práctica entre el aprendizaje automático ``clásico'' y el profundo está en quién diseña las características (Figura~\ref{fig:ml_vs_dl}). En el enfoque clásico, una persona decide qué medir (el área de una hoja, el color promedio de un fruto, la textura) y el algoritmo solo aprende a combinar esas medidas. En el aprendizaje profundo, la red recibe la imagen completa y aprende tanto las características como el clasificador. Por eso el aprendizaje profundo funciona tan bien en imágenes, donde es difícil escribir a mano qué distingue una manzana Gala de una Red Delicious, pero necesita más datos y más cómputo.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,
+  caja/.style={draw,rounded corners=2pt,minimum height=0.9cm,align=center,fill=#1},caja/.default=white,
+  >=Stealth]
+  \node[caja] (e1) {Imagen};
+  \node[caja=ambarclaro,right=0.7cm of e1] (f1) {Extracción de\\características\\(diseño humano)};
+  \node[caja=azulclaro,right=0.7cm of f1] (c1) {Clasificador\\(aprendido)};
+  \node[caja,right=0.7cm of c1] (s1) {Clase};
+  \draw[->] (e1)--(f1); \draw[->] (f1)--(c1); \draw[->] (c1)--(s1);
+  \node[left=0.3cm of e1,font=\sffamily\bfseries\small,azul] {ML clásico};
+  \node[caja,below=1.0cm of e1] (e2) {Imagen};
+  \node[caja=azulclaro,right=0.7cm of e2,minimum width=5.05cm] (r2) {Red profunda: características + clasificador\\(todo aprendido de los datos)};
+  \node[caja,right=0.7cm of r2] (s2) {Clase};
+  \draw[->] (e2)--(r2); \draw[->] (r2)--(s2);
+  \node[left=0.3cm of e2,font=\sffamily\bfseries\small,azul] {Aprendizaje profundo};
+\end{tikzpicture}
+\caption{En el aprendizaje profundo las características también se aprenden.}
+\label{fig:ml_vs_dl}
+\end{figure}
+
+\section{Tipos de aprendizaje}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Supervisado.} Cada ejemplo tiene su respuesta correcta (etiqueta). El algoritmo compara su salida con la deseada y corrige el error. Se divide en \emph{regresión}, cuando la salida es un número continuo (el precio de una casa, el rendimiento de un cultivo), y \emph{clasificación}, cuando la salida es una categoría (sano o enfermo, gato o perro).
+  \item \textbf{No supervisado.} No hay etiquetas. El algoritmo busca estructura por sí mismo, por ejemplo grupos de datos parecidos (\emph{clustering}).
+  \item \textbf{Por refuerzo.} Un agente actúa en un entorno y recibe recompensas o castigos; aprende la estrategia que maximiza la recompensa acumulada.
+\end{itemize}
+
+El capítulo~\ref{cap:supervisado} retoma esta clasificación con el detalle visto en la clase 4.
+
+\section{El flujo de trabajo de un proyecto de aprendizaje automático}
+
+Los tres notebooks de las primeras clases siguen el mismo flujo, que es el mismo que se usó después con las redes convolucionales:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Cargar y explorar los datos.} \texttt{pandas.read\_csv}, \texttt{head()}, \texttt{info()}, \texttt{describe()}, histogramas y gráficas de dispersión. Aquí se detectan valores faltantes, escalas muy distintas y variables categóricas.
+  \item \textbf{Limpiar y transformar.} Eliminar filas vacías (\texttt{dropna}), quitar columnas irrelevantes y convertir las categorías en números con \emph{one-hot encoding} (\texttt{pd.get\_dummies}). Escalar las variables (\texttt{StandardScaler}) para que una variable con números grandes no domine a las demás.
+  \item \textbf{Separar entrenamiento y prueba.} \texttt{train\_test\_split(x, y, test\_size=0.2)}: el modelo aprende con el 80\,\% y se evalúa con un 20\,\% que nunca vio.
+  \item \textbf{Entrenar} (\texttt{modelo.fit}) y \textbf{predecir} (\texttt{modelo.predict}).
+  \item \textbf{Evaluar} con métricas adecuadas y \textbf{comparar el desempeño en entrenamiento y en prueba} para detectar sobreajuste.
+\end{enumerate}
+
+\subsection{Regresión lineal: precio de la vivienda en California}
+
+Con el conjunto \texttt{housing.csv} (precio medio de la vivienda por distrito, con latitud, longitud, ingreso medio, número de cuartos y proximidad al océano) se ajustó una regresión lineal
+\[
+\hat y = w_0 + w_1x_1 + w_2x_2 + \dots + w_dx_d,
+\]
+cuyos pesos minimizan el error cuadrático medio $\text{MSE}=\frac1N\sum_i (y_i-\hat y_i)^2$. El coeficiente de determinación fue $R^2=0.66$ en entrenamiento y $R^2=0.62$ en prueba. Como los dos valores son parecidos, el modelo no está sobreajustado; simplemente una recta no alcanza a describir toda la relación (el precio depende de la ubicación de forma muy poco lineal).
+
+\subsection{Árboles de decisión: sobrevivientes del Titanic}
+
+Con los datos de pasajeros del Titanic se predijo quién sobrevivió. Tras eliminar columnas sin información (\texttt{Name}, \texttt{Ticket}, \texttt{Cabin}) y codificar \texttt{Sex} y \texttt{Embarked}, se comparó una regresión logística con árboles de decisión de distinta profundidad. El árbol hace preguntas sucesivas del tipo ``¿es hombre?'', ``¿viaja en tercera clase?'' y en cada hoja asigna la clase mayoritaria.
+
+El ejercicio mostró un punto central de todo el curso: \textbf{más complejidad no siempre es mejor}. Un árbol con \texttt{max\_depth=50} memorizó el entrenamiento y tuvo 77.5\,\% de exactitud en prueba; con \texttt{max\_depth=3} subió a 84.8\,\%. La matriz de confusión del árbol de profundidad 3 fue:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Predijo: murió & Predijo: vivió\\
+\midrule
+Real: murió & 108 & 8\\
+Real: vivió & 19 & 43\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+El modelo se equivoca más con los sobrevivientes (19 de 62 los clasifica como fallecidos), algo que la exactitud sola no muestra. Las métricas por clase se estudian en el capítulo~\ref{cap:regularizacion}.
+
+\subsection{K-Means: aprendizaje no supervisado}
+
+Con las mismas viviendas de California, pero \emph{sin etiquetas}, el algoritmo K-Means agrupó los distritos según latitud, longitud e ingreso medio en $k=6$ grupos, que se interpretaron como segmentos económicos. El algoritmo:
+
+\begin{enumerate}[leftmargin=*]
+  \item Elige $k$ centroides iniciales.
+  \item Asigna cada punto al centroide más cercano.
+  \item Mueve cada centroide al promedio de sus puntos.
+  \item Repite los pasos 2 y 3 hasta que las asignaciones ya no cambian.
+\end{enumerate}
+
+El número de grupos $k$ lo decide la persona; no es algo que el algoritmo aprenda.
+
+\section{La IA en la agricultura de precisión}
+
+La segunda clase ubicó estas herramientas en el contexto del posgrado. La agricultura de precisión busca aplicar el insumo correcto, en la cantidad correcta, en el lugar y el momento correctos. Para lograrlo se necesita medir el cultivo con mucho detalle y decidir rápido, y ahí entra la IA:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Visión por computadora}: detección de malezas, conteo de frutos, clasificación de calidad y diagnóstico de enfermedades a partir de fotografías (capítulos 9 a 15; el trabajo final clasifica enfermedades del aguacate).
+  \item \textbf{Control inteligente}: invernaderos que deciden ventilación, riego y calefacción a partir de sensores (capítulos 6 a 8).
+  \item \textbf{Robótica}: navegación autónoma entre surcos combinando cámara, sensores de proximidad, odometría y GNSS (Tarea 5).
+  \item \textbf{Predicción}: rendimiento, demanda de agua o riesgo de plagas a partir de datos de clima y suelo.
+\end{itemize}
+
+A lo largo del curso se repite el mismo patrón: un problema agrícola se traduce en entradas (sensores, imágenes), salidas (acciones, clases) y un modelo que las relaciona, ya sea con reglas escritas a mano (lógica difusa) o aprendidas de ejemplos (redes neuronales).
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item IA $\supset$ aprendizaje automático $\supset$ aprendizaje profundo. El aprendizaje profundo aprende también las características, por eso domina en imágenes.
+  \item Supervisado (con etiquetas: regresión o clasificación), no supervisado (sin etiquetas: agrupamiento) y por refuerzo (con recompensas).
+  \item Siempre se evalúa con datos que el modelo no vio. Si el desempeño en entrenamiento es mucho mayor que en prueba, hay sobreajuste.
+  \item Un modelo más complejo puede generalizar peor (árbol de profundidad 50 contra profundidad 3).
+\end{itemize}
+\end{ideas}
+
+\begin{codigo}
+\colab{Codigos_de_clase/Clase01_Regresion_lineal.ipynb}{Clase01\_Regresion\_lineal.ipynb}\\[3pt]
+\colab{Codigos_de_clase/Clase01_Arboles_de_decision.ipynb}{Clase01\_Arboles\_de\_decision.ipynb}\\[3pt]
+\colab{Codigos_de_clase/Clase01_Clusterizacion_KMeans.ipynb}{Clase01\_Clusterizacion\_KMeans.ipynb}\\[3pt]
+{\footnotesize Requieren \texttt{housing.csv} (California Housing) y \texttt{U4\_04\_train.csv} (Titanic de Kaggle) en la sesión de Colab.}
+\end{codigo}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Ajustar el \texttt{StandardScaler} con todos los datos antes de separar entrenamiento y prueba. El escalador se ajusta solo con entrenamiento (\texttt{fit\_transform}) y después se aplica a prueba (\texttt{transform}).
+  \item Medir el modelo con los mismos datos con los que se entrenó.
+  \item Dejar variables categóricas como texto, o codificarlas como 0, 1, 2 cuando no tienen orden.
+  \item Fiarse solo de la exactitud cuando las clases están desbalanceadas.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item ¿Qué hace diferente al aprendizaje profundo del aprendizaje automático clásico?
+  \item Da un ejemplo agrícola de regresión, uno de clasificación y uno de agrupamiento.
+  \item En el ejemplo del Titanic, ¿por qué el árbol de profundidad 3 superó al de profundidad 50?
+  \item Si $R^2$ es 0.95 en entrenamiento y 0.40 en prueba, ¿qué está pasando?
+\end{enumerate}
+\end{repaso}

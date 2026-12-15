@@ -1,0 +1,442 @@
+\chapter{Redes neuronales en hardware analógico}\label{cap:hardware}
+
+\clases{Clase 6 · 3 de septiembre de 2026 · Computación analógica para IA: el amplificador inversor\\
+Clase 7 · 10 de septiembre de 2026 · Amplificador sumador y comparador\\
+Clase 8 · 17 de septiembre de 2026 · El amplificador operacional LM741 en la práctica}
+
+\section{La idea: una neurona es una suma ponderada y un comparador}
+
+Una neurona hace dos cosas: suma sus entradas multiplicadas por pesos y compara el resultado con un umbral. Las dos operaciones tienen un circuito analógico directo:
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Neurona} & \textbf{Circuito}\\
+\midrule
+Entradas $x_i$ & Voltajes ($0$ V = 0 lógico, $5$ V = 1 lógico)\\
+Pesos $w_i$ & Cocientes de resistencias $R_f/R_i$\\
+Suma $\sum w_ix_i$ & Amplificador operacional como sumador inversor\\
+Sesgo $b$ & Una entrada más, conectada a un voltaje constante\\
+Activación escalón & Amplificador operacional como comparador\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La ventaja de esta \emph{computación analógica} es que la red responde de forma instantánea y sin procesador. La desventaja es que los pesos quedan fijos en el circuito (para cambiarlos hay que cambiar resistencias) y que las tolerancias de los componentes introducen error. Por eso el flujo de trabajo es: entrenar en la computadora, normalizar los pesos y luego construir el circuito.
+
+\section{El amplificador operacional ideal}
+
+Un amplificador operacional (\emph{op-amp}) tiene dos entradas, la inversora ($-$) y la no inversora ($+$), y una salida. Amplifica la diferencia entre ellas:
+\[
+V_o = A\,(V_+ - V_-),
+\]
+con una ganancia de lazo abierto $A$ enorme (del orden de 200\,000 en el LM741). Para el análisis se usa el modelo ideal:
+
+\begin{itemize}[leftmargin=*]
+  \item Impedancia de entrada infinita ($Z_{in}\to\infty$): no entra corriente por las terminales de entrada.
+  \item Impedancia de salida nula ($Z_o\approx 0$).
+  \item Con realimentación negativa, $V_+ \approx V_-$. Si $V_+$ está a tierra, la entrada inversora queda en 0 V: es una \textbf{tierra virtual}.
+  \item La salida no puede superar los voltajes de alimentación: se \textbf{satura} cerca de $\pm V_{cc}$.
+\end{itemize}
+
+\section{Amplificador inversor}
+
+\begin{figure}[H]
+\centering
+\begin{circuitikz}[scale=0.85,transform shape]
+  \draw (0,0) node[op amp](oa){};
+  \draw (oa.-) to[short,-*] ++(-0.6,0) coordinate(n) to[R,l_=$R_1$,-o] ++(-2.6,0) node[left]{$V_{in}$};
+  \draw (n) |- ++(0,1.6) coordinate(t) to[R,l=$R_2$] (t -| oa.out) -- (oa.out);
+  \draw (oa.+) -- ++(-0.4,0) node[ground]{};
+  \draw (oa.out) to[short,-o] ++(0.8,0) node[right]{$V_o$};
+  \draw[->,azul] ([xshift=-2.2cm,yshift=0.3cm]n) -- node[above,font=\scriptsize]{$i_1$} ([xshift=-1.2cm,yshift=0.3cm]n);
+  \draw[->,azul] ([xshift=0.4cm,yshift=1.9cm]n) -- node[above,font=\scriptsize]{$i_2$} ([xshift=1.6cm,yshift=1.9cm]n);
+\end{circuitikz}
+\caption{Amplificador inversor.}
+\label{fig:inversor}
+\end{figure}
+
+Como no entra corriente al op-amp, la corriente que llega por $R_1$ sale por $R_2$: $i_1=i_2$. Con la tierra virtual ($V_-=0$):
+\[
+\frac{V_{in}-0}{R_1} = \frac{0-V_o}{R_2}
+\quad\Longrightarrow\quad
+\boxed{V_o = -\frac{R_2}{R_1}\,V_{in}}
+\]
+La ganancia la fija solo el cociente de resistencias. Con $R_1=R_2=1\ \text{k}\Omega$ se obtiene $V_o=-V_{in}$: un \textbf{inversor de signo}, que se usa para que un peso positivo pase por un sumador inversor (ver más adelante).
+
+\section{Amplificador sumador inversor}
+
+\begin{figure}[H]
+\centering
+\begin{circuitikz}[scale=0.85,transform shape]
+  \draw (0,0) node[op amp](oa){};
+  \draw (oa.-) to[short,-*] ++(-0.8,0) coordinate(n);
+  \draw (n) to[R,l_=$R_2$,-o] ++(-2.8,0) node[left]{$X_2$};
+  \draw (n) -- ++(0,1.0) coordinate(a) to[R,l_=$R_1$,-o] ++(-2.8,0) node[left]{$X_1$};
+  \draw (n) -- ++(0,-1.0) coordinate(c) to[R,l=$R_3$,-o] ++(-2.8,0) node[left]{$X_3$};
+  \draw (a) |- ++(0,1.0) coordinate(t) to[R,l=$R_f$] (t -| oa.out) -- (oa.out);
+  \draw (oa.+) -- ++(-0.4,0) node[ground]{};
+  \draw (oa.out) to[short,-o] ++(0.8,0) node[right]{$V_o$};
+\end{circuitikz}
+\caption{Sumador inversor de tres entradas.}
+\label{fig:sumador}
+\end{figure}
+
+Por superposición, cada entrada aporta su propia corriente a la tierra virtual:
+\[
+V_o = -R_f\left(\frac{X_1}{R_1}+\frac{X_2}{R_2}+\frac{X_3}{R_3}\right) = -\frac{R_f}{R_1}X_1-\frac{R_f}{R_2}X_2-\frac{R_f}{R_3}X_3 .
+\]
+Es exactamente una suma ponderada con pesos $w_i=-R_f/R_i$. Para un peso de magnitud $|w_i|$ se elige
+\[
+\boxed{R_i = \frac{R_f}{|w_i|}}
+\]
+y el signo se resuelve así: el sumador inversor entrega pesos negativos; para un peso positivo, la entrada pasa antes por un inversor de signo ($-1$), de modo que $-(-X_i)$ suma positivo.
+
+\section{Comparador}
+
+Sin realimentación, la ganancia enorme del op-amp hace que cualquier diferencia de milivoltios lo sature. Con $V_{cc}=\pm15$ V y $A=200\,000$, una diferencia de 5 mV pediría 1000 V a la salida, pero el circuito entrega $+15$ V. El op-amp se comporta entonces como una función escalón:
+\[
+V_o = \begin{cases} +V_{sat} & V_+ > V_- \\ -V_{sat} & V_+ < V_- \end{cases}
+\]
+Si a una entrada se lleva la suma ponderada y a la otra un voltaje de referencia, el comparador es la \textbf{función de activación} de la neurona, y la referencia es el umbral.
+
+\begin{figure}[H]
+\centering
+\begin{circuitikz}[scale=0.85,transform shape]
+  \draw (0,0) node[op amp,noinv input up](oa){};
+  \draw (oa.+) to[short,-o] ++(-1.2,0) node[left]{$n$ (suma)};
+  \draw (oa.-) to[short,-o] ++(-1.2,0) node[left]{$V_{ref}$ (umbral)};
+  \draw (oa.out) to[short,-o] ++(0.8,0) node[right]{$y$};
+  \draw (oa.up) -- ++(0,0.4) node[above,font=\scriptsize]{$+V_{cc}$};
+  \draw (oa.down) -- ++(0,-0.4) node[below,font=\scriptsize]{$-V_{cc}$};
+\end{circuitikz}
+\caption{Comparador: la salida se satura en $+V_{cc}$ cuando la suma supera el umbral.}
+\label{fig:comparador}
+\end{figure}
+
+\section{Ejemplo de clase: la neurona NAND en circuito}
+
+Se tomaron los pesos del perceptrón NAND de la Tarea 1 ($w_0=0.8$, $w_1=-0.2$, $w_2=-0.1$, umbral $0.5$). Con lógica de 5 V la entrada constante es $X_0=5$ V, la suma es
+\[
+n = 0.8X_0 - 0.2X_1 - 0.1X_2
+\]
+y el umbral escala a $0.5\times 5\text{ V}=2.5$ V. La tabla de voltajes está en la Tarea 4 (sección~\ref{sec:tarea4}), donde esta misma neurona se armó en protoboard.
+
+Con $R_f=10\ \text{k}\Omega$: $R_0 = 10/0.8 = 12.5\ \text{k}\Omega$, $R_1 = 10/0.2 = 50\ \text{k}\Omega$, $R_2 = 10/0.1 = 100\ \text{k}\Omega$. Como $w_0$ es positivo, $X_0$ entra por un inversor de ganancia $-1$ ($1\ \text{k}\Omega/1\ \text{k}\Omega$). La salida del sumador va al comparador contra 2.5 V.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\sffamily\small,
+  b/.style={draw,rounded corners=2pt,minimum height=0.9cm,align=center}]
+  \node[b,fill=ambarclaro] (x0) {$X_0=5$ V};
+  \node[b,fill=azulclaro,right=0.6cm of x0] (inv) {Inversor\\$-1$};
+  \node[b,below=0.3cm of x0] (x1) {$X_1$};
+  \node[b,below=0.3cm of x1] (x2) {$X_2$};
+  \node[b,fill=azulclaro,right=4.2cm of x1,minimum height=2.6cm] (sum) {Sumador\\inversor\\$R_f=10$ k$\Omega$};
+  \node[b,fill=verdeclaro,right=1.4cm of sum] (cmp) {Comparador\\$>2.5$ V};
+  \node[right=0.6cm of cmp] (y) {$y$};
+  \draw[->] (x0)--(inv);
+  \draw[->] (inv.east) -- node[pos=0.55,above,font=\scriptsize]{12.5 k$\Omega$} (inv.east -| sum.west);
+  \draw[->] (x1) -- node[above,font=\scriptsize]{50 k$\Omega$} (x1 -| sum.west);
+  \draw[->] (x2) -- node[above,font=\scriptsize]{100 k$\Omega$} (x2 -| sum.west);
+  \draw[->] (sum)--node[above,font=\scriptsize]{$n$}(cmp); \draw[->] (cmp)--(y);
+\end{tikzpicture}
+\caption{Neurona NAND analógica. Como $X_0$ llega invertido, el sumador entrega $-R_f(-X_0/R_0+X_1/R_1+X_2/R_2)=0.8X_0-0.2X_1-0.1X_2=n$.}
+\label{fig:nand_hw}
+\end{figure}
+
+\section{El LM741 en la práctica}
+
+Para armar los circuitos se usó el LM741 en encapsulado DIP de 8 terminales: terminal 2, entrada inversora; terminal 3, entrada no inversora; terminal 6, salida; terminal 7, $+V_{cc}$; terminal 4, $-V_{cc}$. La alimentación simétrica se obtuvo con dos baterías de 9 V en serie, tomando el punto medio como tierra. El comparador entrega casi $\pm V_{cc}$; si la salida debe ser lógica de 0--5 V (para un LED o un Arduino), se limita con un diodo o un divisor.
+
+\section{Tarea 3: la red XOR llevada a hardware}\label{sec:tarea3}
+
+\subsection{Planteamiento}
+
+La tercera tarea consistió en entrenar una red neuronal para la función XOR y construirla después con amplificadores operacionales. XOR no es linealmente separable, así que la red necesita una capa oculta: se usó la arquitectura 2-2-1 con sigmoides del capítulo~\ref{cap:mlp}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}cc|c@{}}
+\toprule
+$X_1$ & $X_2$ & $y$\\
+\midrule
+0&0&0\\ 0&1&1\\ 1&0&1\\ 1&1&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Entrenamiento y normalización}
+
+La red se entrenó en Colab con Keras y dio estos pesos:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+  n/.style={circle,draw,minimum size=9mm,inner sep=0pt}]
+  \node[n,fill=ambarclaro] (x1) at (0,1.3) {$X_1$};
+  \node[n,fill=ambarclaro] (x2) at (0,-1.3) {$X_2$};
+  \node[n,fill=azulclaro] (h1) at (3.8,1.3) {$h_1$};
+  \node[n,fill=azulclaro] (h2) at (3.8,-1.3) {$h_2$};
+  \node[n,fill=verdeclaro] (o) at (7.4,0) {$y$};
+  \draw[->] (x1)--node[above,font=\scriptsize]{$w_1=11.96$}(h1);
+  \draw[->] (x1)--node[pos=0.25,above,font=\scriptsize,sloped]{$w_3=-12.32$}(h2);
+  \draw[->] (x2)--node[pos=0.25,below,font=\scriptsize,sloped]{$w_2=-12.25$}(h1);
+  \draw[->] (x2)--node[below,font=\scriptsize]{$w_4=12.03$}(h2);
+  \draw[->] (h1)--node[above,font=\scriptsize,sloped]{$w_5=16.99$}(o);
+  \draw[->] (h2)--node[below,font=\scriptsize,sloped]{$w_6=16.95$}(o);
+  \draw[<-] (h1.north)--++(0,0.55) node[above,font=\scriptsize]{$b_1=-6.27$};
+  \draw[<-] (h2.south)--++(0,-0.55) node[below,font=\scriptsize]{$b_2=-6.29$};
+  \draw[<-] (o.north)--++(0,0.55) node[above,font=\scriptsize]{$b_3=-8.49$};
+\end{tikzpicture}
+\caption{Red XOR de la Tarea 3 con los pesos obtenidos en el entrenamiento.}
+\label{fig:t3_red}
+\end{figure}
+
+Pesos de magnitud 12 o 17 pedirían ganancias que el circuito no puede dar con 5 V. Por eso se dividieron todos entre un factor $K=20$ (elegido de forma arbitraria). Como el factor es el mismo para todos los pesos y el sesgo de cada neurona, el signo de la suma no cambia y la decisión del comparador tampoco.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\multicolumn{3}{c}{Pesos normalizados ($w/20$)}\\
+\midrule
+$W_1 = 0.598$ & $W_3 = -0.616$ & $W_5 = 0.8495$\\
+$W_2 = -0.6125$ & $W_4 = 0.6015$ & $W_6 = 0.8475$\\
+$b_1 = -0.3135$ & $b_2 = -0.3145$ & $b_3 = -0.4245$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Diseño de cada neurona}
+
+Cada neurona es un sumador inversor seguido de un comparador. Con $V$ el voltaje de trabajo (5 V), el sesgo entra como una entrada más a voltaje constante.
+
+\textbf{Neurona $h_1$.} La suma que se necesita es
+\[
+n_1 = 0.598\,X_1 - 0.6125\,X_2 - 0.3135\,V .
+\]
+El sumador inversor solo da pesos negativos, así que $X_1$, que lleva peso positivo, pasa antes por un inversor de ganancia $-1$. Queda
+\[
+V_{o_1} = \frac{R_{f_1}}{R_1}X_1 - \frac{R_{f_1}}{R_2}X_2 - \frac{R_{f_1}}{R_{b_1}}V .
+\]
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{figuras/t3_sumador_h1.png}
+\caption{Neurona $h_1$: inversor en $X_1$, sumador inversor y comparador.}
+\end{figure}
+
+\textbf{Neurona $h_2$.} Es simétrica: el peso positivo está ahora en $X_2$, que es la entrada que se invierte.
+\[
+n_2 = -0.616\,X_1 + 0.601\,X_2 - 0.3145\,V,\qquad
+V_{o_2} = -\frac{R_{f_2}}{R_3}X_1 + \frac{R_{f_2}}{R_4}X_2 - \frac{R_{f_2}}{R_{b_2}}V .
+\]
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{figuras/t3_sumador_h2.png}
+\caption{Neurona $h_2$: inversor en $X_2$, sumador inversor y comparador.}
+\end{figure}
+
+\textbf{Neurona de salida.} Recibe $h_1$ y $h_2$:
+\[
+n_3 = 0.8495\,h_1 + 0.8475\,h_2 - 0.4245\,V .
+\]
+Aquí no se invierten las entradas. El sumador entrega $V_{o_3}=-n_3$, y en lugar de corregir el signo con otro inversor se cambia la condición del comparador: la salida vale 1 cuando $V_{o_3}<0$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figuras/t3_sumador_y.png}
+\caption{Neurona de salida: sumador inversor y comparador con la condición invertida.}
+\end{figure}
+
+Como los sesgos ya están dentro de las sumas, los tres comparadores comparan contra 0 V: en la capa oculta $V_o>0\Rightarrow 5$ V y en la salida $V_o<0\Rightarrow 5$ V. La red completa está en la Figura~\ref{fig:xor_hw}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figuras/t3_red_hardware.png}
+\caption{Red XOR completa con amplificadores operacionales.}
+\label{fig:xor_hw}
+\end{figure}
+
+\subsection{Resultados}
+
+Las tablas siguientes evalúan cada neurona con lógica de 0 y 5 V.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Voltajes de la capa oculta.}
+\label{tab:t3-ocultas}
+\begin{tabular}{@{}cc|cc|cc@{}}
+\toprule
+$X_1$ & $X_2$ & $V_{o_1}$ & $h_1$ & $V_{o_2}$ & $h_2$\\
+\midrule
+0 V & 0 V & $-1.57$ V & 0 V & $-1.57$ V & 0 V\\
+0 V & 5 V & $-4.63$ V & 0 V & $+1.43$ V & 5 V\\
+5 V & 0 V & $+1.42$ V & 5 V & $-4.65$ V & 0 V\\
+5 V & 5 V & $-1.64$ V & 0 V & $-1.64$ V & 0 V\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Voltajes de la neurona de salida para cada entrada de la XOR.}
+\label{tab:t3-salida}
+\begin{tabular}{@{}cc|cc|c|c@{}}
+\toprule
+$X_1$ & $X_2$ & $h_1$ & $h_2$ & $V_{o_3}=-n_3$ & $y$\\
+\midrule
+0 V & 0 V & 0 V & 0 V & $+2.12$ V & 0 V\\
+0 V & 5 V & 0 V & 5 V & $-2.11$ V & 5 V\\
+5 V & 0 V & 5 V & 0 V & $-2.12$ V & 5 V\\
+5 V & 5 V & 0 V & 0 V & $+2.12$ V & 0 V\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Con $R_f=10\ \text{k}\Omega$ en todos los sumadores, cada resistencia de entrada vale $R_i = R_f/|W_i|$. El cálculo se hizo con los pesos redondeados y se eligió el valor comercial más cercano:
+
+\begin{table}[H]
+\centering
+\small
+\caption{Resistencias de la red XOR.}
+\label{tab:t3-resistencias}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+Componente & Peso redondeado & Cálculo teórico & Valor comercial\\
+\midrule
+$R_f$ & -- & 10 k$\Omega$ & 10 k$\Omega$\\
+$R_1$ & 0.60 & 16.7 k$\Omega$ & 16 k$\Omega$\\
+$R_2$ & 0.61 & 16.4 k$\Omega$ & 16 k$\Omega$\\
+$R_3$ & 0.61 & 16.4 k$\Omega$ & 16 k$\Omega$\\
+$R_4$ & 0.60 & 16.7 k$\Omega$ & 16 k$\Omega$\\
+$R_{b_1}$ & 0.31 & 32.3 k$\Omega$ & 33 k$\Omega$\\
+$R_{b_2}$ & 0.31 & 32.3 k$\Omega$ & 33 k$\Omega$\\
+$R_5$ & 0.85 & 11.8 k$\Omega$ & 12 k$\Omega$\\
+$R_6$ & 0.85 & 11.8 k$\Omega$ & 12 k$\Omega$\\
+$R_{b_3}$ & 0.42 & 23.8 k$\Omega$ & 24 k$\Omega$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Conclusión}
+
+La red reproduce la XOR: $h_1$ solo se activa con $(5\text{ V},0)$, $h_2$ solo con $(0,5\text{ V})$, y la salida funciona como un OR de ambas. Los márgenes son amplios: el voltaje más cercano a cero en la capa oculta es $\pm1.4$ V y en la salida $\pm2.1$ V, así que el redondeo a resistencias comerciales (errores de 2 a 5\,\%) no cambia ninguna decisión. Dos ideas se aprenden aquí: el factor de normalización debe ser común a toda la neurona, y el signo que introduce el sumador inversor se puede compensar con un inversor en la entrada o invirtiendo la condición del comparador.
+
+\begin{tarea}{Archivos de la Tarea 3}
+\colab{Tarea\%203/Tarea3_Algoritmos_AP.ipynb}{Tarea 3/Tarea3\_Algoritmos\_AP.ipynb}\\[3pt]
+\github{Tarea\%203}{Tarea 3/ (diagramas de cada neurona)}
+\end{tarea}
+
+\section{Tarea 4: la neurona NAND armada en protoboard}\label{sec:tarea4}
+
+\subsection{Planteamiento}
+
+La cuarta tarea llevó a un circuito real el perceptrón NAND de la Tarea 1. Aquí $X_1$ es la entrada constante (5 V) que hace de sesgo, y $X_2$, $X_3$ son las entradas lógicas:
+
+\begin{center}
+\small
+\begin{tabular}{@{}ccc|c@{}}
+\toprule
+$X_1$ & $X_2$ & $X_3$ & $y$\\
+\midrule
+1&0&0&1\\ 1&0&1&1\\ 1&1&0&1\\ 1&1&1&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Con los pesos $w_1=0.8$, $w_2=-0.2$, $w_3=-0.1$, la neurona debe calcular
+\[
+n = 0.8\,X_1 - 0.2\,X_2 - 0.1\,X_3 .
+\]
+
+\subsection{Diseño}
+
+Como en la Tarea 3, la entrada con peso positivo ($X_1$) pasa por un inversor antes del sumador, de modo que
+\[
+V_o = \frac{R_f}{R_1}X_1 - \frac{R_f}{R_2}X_2 - \frac{R_f}{R_3}X_3 .
+\]
+La salida del sumador va a un comparador con umbral de 2.5 V (el umbral $t=0.5$ de la Tarea 1 escalado a 5 V).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figuras/t4_sumador.png}
+\caption{Neurona NAND: inversor en $X_1$, sumador inversor y comparador.}
+\end{figure}
+
+Se propuso $R_f=2\ \text{k}\Omega$, de donde $R_i=R_f/|w_i|$:
+
+\begin{center}
+\small
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Componente & Peso & Cálculo teórico\\
+\midrule
+$R_f$ & -- & 2 k$\Omega$\\
+$R_1$ & 0.8 & 2.5 k$\Omega$\\
+$R_2$ & 0.2 & 10 k$\Omega$\\
+$R_3$ & 0.1 & 20 k$\Omega$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Resultados}
+
+Evaluando la suma con lógica de 5 V:
+
+\begin{center}
+\small
+\begin{tabular}{@{}ccc|c|c@{}}
+\toprule
+$X_1$ & $X_2$ & $X_3$ & $V_o$ & $y$\\
+\midrule
+5 V & 0 & 0 & 4.0 V & 1\\
+5 V & 0 & 5 V & 3.5 V & 1\\
+5 V & 5 V & 0 & 3.0 V & 1\\
+5 V & 5 V & 5 V & 2.5 V & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+El circuito se armó en protoboard con amplificadores LM741 y se grabó funcionando; el esquema detallado se hizo en Tinkercad.
+
+\subsection{Conclusión}
+
+La neurona reproduce la NAND, pero el caso $(1,1,1)$ cae exactamente en el umbral (2.5 V). En el papel la condición $V_o>2.5$ V lo resuelve; en el circuito real basta una tolerancia de 1\,\% en las resistencias para que el comparador dude. La lección práctica es dejar margen: subir el umbral del comparador a un punto intermedio entre 2.5 y 3 V (por ejemplo 2.75 V) o reentrenar con un umbral que no coincida con ningún valor posible de la suma.
+
+\begin{tarea}{Archivos de la Tarea 4}
+Video del circuito funcionando y esquemas de Tinkercad.\\[4pt]
+\github{Tarea\%204}{Tarea 4/Tarea 4. Video Red Neuronal.mp4}
+\end{tarea}
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item Inversor: $V_o=-(R_2/R_1)V_{in}$. Sumador inversor: $V_o=-R_f\sum X_i/R_i$, así que $|w_i| = R_f/R_i$.
+  \item Pesos positivos: invertir antes la entrada. Sesgo: entrada extra a voltaje constante.
+  \item El comparador (op-amp sin realimentación) es la función escalón; su referencia es el umbral.
+  \item Se entrena en la computadora y se normalizan los pesos para que quepan en el rango de voltaje.
+\end{itemize}
+\end{ideas}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Olvidar que el sumador invierte el signo: todos los pesos salen negativos si no se agrega un inversor.
+  \item Elegir $R_f$ tan grande que la suma exceda la alimentación y el sumador se sature antes del comparador.
+  \item Poner el umbral exactamente en un valor que la red alcanza (2.5 V en NAND) sin margen para la tolerancia.
+  \item Normalizar cada peso por separado: el factor $K$ debe ser el mismo para todos los pesos y el sesgo de una neurona.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item Deduce la ganancia del inversor a partir de $i_1=i_2$ y la tierra virtual.
+  \item Con $R_f=10\ \text{k}\Omega$, ¿qué resistencia implementa un peso de $0.25$?
+  \item ¿Por qué dividir todos los pesos de una neurona entre la misma constante no cambia su decisión?
+  \item Dibuja la neurona $h_2$ de la Tarea 3 con sus resistencias y su comparador, y verifica la Tabla~\ref{tab:t3-ocultas}.
+\end{enumerate}
+\end{repaso}

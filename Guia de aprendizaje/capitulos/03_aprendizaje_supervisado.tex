@@ -1,0 +1,175 @@
+\chapter{Aprendizaje supervisado \emph{off-line}}\label{cap:supervisado}
+
+\clases{Clase 4 · 27 de agosto de 2026 · Aprendizaje supervisado \emph{off-line}}
+
+\section{Tipos de aprendizaje en redes neuronales}
+
+La clase retomó la clasificación del capítulo~\ref{cap:intro}, ahora desde el punto de vista de cómo se ajustan los pesos de una red:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Aprendizaje supervisado}: necesita un ``profesor'' que diga cuál es la salida correcta. Tiene tres variantes:
+  \begin{itemize}
+    \item \emph{Por corrección de error}: los pesos se ajustan en proporción a la diferencia entre la salida deseada y la obtenida (perceptrón, retropropagación).
+    \item \emph{Por refuerzo}: el profesor no da la respuesta correcta, solo indica si la acción fue buena o mala.
+    \item \emph{Estocástico}: los pesos se cambian al azar y el cambio se acepta según su efecto en el desempeño (como en el recocido simulado).
+  \end{itemize}
+  \item \textbf{Aprendizaje no supervisado}: no hay profesor. La red se organiza sola a partir de las regularidades de los datos (aprendizaje por hechos).
+\end{itemize}
+
+\section{Entrenamiento \emph{off-line}}
+
+En el entrenamiento \emph{off-line} (fuera de línea) la red aprende con un \textbf{conjunto de entrenamiento} (C-E) fijo y reunido de antemano; una vez entrenada, se usa sin seguir aprendiendo. Es el modo que se usó en todo el curso. El objetivo es \textbf{minimizar el error entre la salida deseada y la salida actual}. El algoritmo general es:
+
+\begin{enumerate}[leftmargin=*]
+  \item Inicializar aleatoriamente los pesos.
+  \item Presentar el conjunto de entrenamiento.
+  \item Obtener las salidas de la red para el C-E.
+  \item Comparar las salidas actuales con las deseadas.
+  \item Si se cumple el criterio de terminación, seguir al paso 6; si no, ajustar los pesos y volver al paso 2.
+  \item Fin.
+\end{enumerate}
+
+El criterio de terminación puede ser un error menor que una tolerancia, un número máximo de épocas o que el error de validación deje de mejorar (la detención temprana del capítulo~\ref{cap:regularizacion}).
+
+\subsection{El aprendizaje como un problema de optimización}
+
+Aprender es encontrar los parámetros $\theta$ (pesos y sesgos) que minimizan una \textbf{función de costo}. Con $N$ pares de entrenamiento $Z^N=\{(\mathbf{x}(t),u(t))\}$, la función más común es el error cuadrático:
+\[
+J(\theta, Z^N) = \frac{1}{2N}\sum_{t=1}^{N}\bigl(u(t)-\hat u(t)\bigr)^2 ,
+\]
+donde $u(t)$ es la salida deseada y $\hat u(t)$ la que produce la red. El factor $\tfrac12$ solo simplifica la derivada.
+
+El procedimiento completo de modelado tiene cuatro etapas que se repiten hasta que el modelo se acepta (Figura~\ref{fig:offline}): diseñar el experimento (qué datos reunir), elegir la estructura del modelo (la arquitectura), estimar sus parámetros (entrenar) y validarlo con datos nuevos.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\sffamily\small,node distance=0.55cm,
+  caja/.style={draw,fill=azulclaro,rounded corners=2pt,minimum width=4.2cm,minimum height=0.8cm,align=center}]
+  \node[caja] (a) {Experimento\\(reunir datos)};
+  \node[caja,below=of a] (b) {Seleccionar la estructura\\del modelo};
+  \node[caja,below=of b] (c) {Estimar el modelo\\(entrenar)};
+  \node[caja,below=of c] (d) {Validar el modelo};
+  \node[below=0.5cm of d,font=\sffamily\small\bfseries,verdeuach] (e) {Aceptado};
+  \draw[->] (a)--(b); \draw[->] (b)--(c); \draw[->] (c)--(d); \draw[->] (d)--(e);
+  \draw[->,rojo,dashed] (d.east) -- ++(1.2,0) |- node[pos=0.25,right,font=\scriptsize]{no aceptado} (c.east);
+  \draw[->,rojo,dashed] (d.east) ++(1.2,0) |- (b.east);
+  \draw[->,rojo,dashed] (d.east) ++(1.2,0) |- (a.east);
+\end{tikzpicture}
+\caption{Ciclo del entrenamiento \emph{off-line}. Si el modelo no se acepta, se regresa a cualquiera de las etapas anteriores.}
+\label{fig:offline}
+\end{figure}
+
+\section{Descenso de gradiente y tasa de aprendizaje}
+
+Para minimizar $J$ se usa el \textbf{descenso de gradiente}: el gradiente $\partial J/\partial w$ indica hacia dónde crece el costo, así que cada peso se mueve en sentido contrario:
+\[
+w \leftarrow w - \alpha\,\frac{\partial J}{\partial w}.
+\]
+La \textbf{tasa de aprendizaje} $\alpha\in(0,1]$ decide el tamaño del paso, y su efecto se ve en la Figura~\ref{fig:tasa}:
+
+\begin{itemize}[leftmargin=*]
+  \item Con $\alpha$ \textbf{grande} los saltos son amplios: el entrenamiento avanza rápido al principio, pero puede pasarse del mínimo, oscilar de un lado a otro del valle o incluso divergir.
+  \item Con $\alpha$ \textbf{pequeña} los pasos son cortos: el descenso es estable pero lento, y puede quedarse atrapado en un \textbf{mínimo local}, un valle que no es el más profundo (el \textbf{mínimo global}).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+\begin{axis}[width=6.4cm,height=4.6cm,axis lines=left,xmin=-2.2,xmax=2.6,ymin=0,ymax=6,xtick=\empty,ytick=\empty,
+  xlabel={peso $w$},ylabel={costo $J(w)$},title={Saltos grandes ($\alpha$ alta)}]
+  \addplot[azul,thick,domain=-2.2:2.6,samples=80]{x^2+0.3};
+  \addplot[rojo,thick,->,mark=*,mark size=1.6pt] coordinates {(2.2,5.14) (-1.9,3.91) (1.6,2.86) (-1.3,1.99) (0.9,1.11)};
+\end{axis}
+\end{tikzpicture}\hspace{0.4cm}
+\begin{tikzpicture}[font=\scriptsize]
+\begin{axis}[width=6.4cm,height=4.6cm,axis lines=left,xmin=-3.2,xmax=3.2,ymin=-0.5,ymax=4.6,xtick=\empty,ytick=\empty,
+  xlabel={peso $w$},ylabel={costo $J(w)$},title={Pasos pequeños ($\alpha$ baja)}]
+  \addplot[azul,thick,domain=-3.2:3.2,samples=150]{0.25*x^2+0.9*sin(deg(2.6*x))+1.2};
+  \addplot[rojo,thick,mark=*,mark size=1.6pt] coordinates {(2.55,3.13) (2.35,2.43) (2.15,1.78) (1.98,1.36) (1.82,1.13) (1.72,1.07)};
+  \node[font=\scriptsize,align=center] at (axis cs:1.7,0.35) {se queda en un\\mínimo local};
+  \node[font=\scriptsize] at (axis cs:-0.6,-0.15) {mínimo global};
+\end{axis}
+\end{tikzpicture}
+\caption{Efecto de la tasa de aprendizaje sobre el descenso en la función de costo.}
+\label{fig:tasa}
+\end{figure}
+
+Por eso se suele empezar con valores entre $10^{-3}$ y $10^{-1}$ y ajustar. En el capítulo~\ref{cap:regularizacion} se ven optimizadores que adaptan el paso por sí solos (Adam, RMSprop) y estrategias para reducirlo durante el entrenamiento. La recomendación de la clase fue \emph{paciencia}: entrenar una red es probar, medir y volver a probar.
+
+\section{El límite del perceptrón y las regiones de decisión}
+
+La clase volvió al problema XOR (Figura~\ref{fig:xor_regiones}). Con los puntos $p_1=(0,0)$, $p_2=(0,1)$, $p_3=(1,0)$ y $p_4=(1,1)$, ninguna recta separa $\{p_2,p_3\}$ de $\{p_1,p_4\}$. Con \textbf{dos neuronas ocultas} sí se puede: cada una traza una recta, y la neurona de salida combina las dos para quedarse con la franja entre ellas.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+  n/.style={circle,draw,fill=rojoclaro,minimum size=8mm,inner sep=0pt}]
+  \node (x1) at (0,1) {$p_1$}; \node (x2) at (0,-1) {$p_2$};
+  \node[n] (h1) at (2,1) {$b_1$}; \node[n] (h2) at (2,-1) {$b_2$};
+  \node[n] (o) at (4,0) {$b_3$}; \node (a) at (5.3,0) {$a$};
+  \draw[->] (x1)--node[above,font=\scriptsize]{$w_{11}$}(h1); \draw[->] (x1)--node[pos=0.3,above,font=\scriptsize]{$w_{12}$}(h2);
+  \draw[->] (x2)--node[pos=0.3,below,font=\scriptsize]{$w_{21}$}(h1); \draw[->] (x2)--node[below,font=\scriptsize]{$w_{22}$}(h2);
+  \draw[->] (h1)--node[above,font=\scriptsize]{$w_{31}$}(o); \draw[->] (h2)--node[below,font=\scriptsize]{$w_{32}$}(o);
+  \draw[->] (o)--(a);
+\end{tikzpicture}\hspace{1.2cm}
+\begin{tikzpicture}[font=\scriptsize,scale=1.6]
+  \fill[ambarclaro] (-0.2,0.7)--(0.7,-0.2)--(1.2,-0.2)--(1.5,0.1)--(0.1,1.5)--(-0.2,1.5)--cycle;
+  \draw[->] (-0.3,0)--(1.6,0) node[right]{$p_1$};
+  \draw[->] (0,-0.3)--(0,1.6) node[above]{$p_2$};
+  \draw[verdeuach,thick] (-0.2,0.7)--(0.7,-0.2);
+  \draw[verdeuach,thick] (0.1,1.5)--(1.5,0.1);
+  \draw[rojo,thick,fill=white] (0,0) circle (1.6pt) node[below left]{$p_1$};
+  \draw[rojo,thick,fill=white] (1,1) circle (1.6pt) node[above right]{$p_4$};
+  \fill[azul] (0,1) circle (1.6pt) node[left]{$p_2$};
+  \fill[azul] (1,0) circle (1.6pt) node[below]{$p_3$};
+  \node[ambar!70!black] at (0.75,0.62) {$a=1$};
+\end{tikzpicture}
+\caption{Red 2-2-1 para XOR: cada neurona oculta traza una recta y la salida conserva la franja entre ambas.}
+\label{fig:xor_regiones}
+\end{figure}
+
+La generalización de esta idea es la tabla de regiones de decisión que se mostró en clase:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Estructura} & \textbf{Regiones de decisión} & \textbf{Problema XOR}\\
+\midrule
+1 capa (perceptrón) & Medio plano limitado por un hiperplano & No lo resuelve\\
+2 capas (una oculta) & Regiones convexas, abiertas o cerradas & Lo resuelve\\
+3 capas (dos ocultas) & Complejidad arbitraria, limitada por el número de neuronas & Lo resuelve; separa clases mezcladas\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Con capas ocultas ya no basta la regla del perceptrón, porque no se conoce la salida deseada de las neuronas ocultas. Ese problema lo resuelve la retropropagación del error (capítulo~\ref{cap:mlp}).
+
+La sesión cerró con un adelanto del capítulo~\ref{cap:controladores}: la tabla de verdad de una línea de llenado de botellas con cuatro sensores y cuatro actuadores, un problema que se resuelve entrenando una red con sus estados.
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item Entrenamiento \emph{off-line}: conjunto de entrenamiento fijo, se repite presentar--comparar--corregir hasta cumplir un criterio de paro.
+  \item Aprender es minimizar una función de costo, típicamente $J=\frac{1}{2N}\sum(u-\hat u)^2$, con descenso de gradiente $w\leftarrow w-\alpha\,\partial J/\partial w$.
+  \item Tasa de aprendizaje alta: rápida pero inestable. Baja: estable pero lenta y propensa a mínimos locales.
+  \item Más capas permiten regiones de decisión más complejas: una oculta basta para XOR.
+\end{itemize}
+\end{ideas}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Elegir la tasa de aprendizaje una vez y no volver a revisarla cuando el error no baja.
+  \item Detener el entrenamiento por número de épocas sin mirar la curva de error.
+  \item Validar con los mismos datos del entrenamiento: el ciclo de la Figura~\ref{fig:offline} exige datos de validación distintos.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item Escribe los seis pasos del algoritmo de entrenamiento \emph{off-line}.
+  \item ¿Por qué se usa el signo menos en $w\leftarrow w-\alpha\,\partial J/\partial w$?
+  \item Describe qué verías en la curva de pérdida con una tasa de aprendizaje demasiado alta.
+  \item ¿Cuántas neuronas ocultas necesita XOR como mínimo? ¿Qué hace cada una?
+\end{enumerate}
+\end{repaso}

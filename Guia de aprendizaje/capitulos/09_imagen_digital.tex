@@ -1,0 +1,203 @@
+\chapter{La imagen digital y su procesamiento}\label{cap:imagen}
+
+\clases{Clase 12 · 1 de octubre de 2026 · La imagen digital y la operación de convolución\\
+Clase 13 · 5 de octubre de 2026 · Procesamiento de imágenes (primera parte)}
+
+\section{Formación de la imagen}
+
+Formar una imagen es proyectar los objetos del mundo tridimensional sobre un plano: los rayos de luz que reflejan los objetos atraviesan una lente y llegan al sensor. En el \textbf{modelo de lente delgada}, un punto $P$ de la escena, a una \emph{distancia objeto} de la lente, se proyecta en un punto $P'$ del \emph{plano de la imagen}, situado a la \emph{distancia focal} del otro lado del eje óptico. Las cámaras comunes captan la parte visible del espectro electromagnético, entre unos 400 nm (violeta) y 700 nm (rojo); otras bandas (infrarrojo, ultravioleta) requieren sensores especiales, como las cámaras multiespectrales usadas en agricultura.
+
+\subsection{Modelo de una imagen}
+
+Una imagen monocromática es una función $f(x,y)$ que da la intensidad de luz en cada punto. Esa intensidad tiene dos factores:
+\[
+f(x,y) = i(x,y)\,r(x,y),\qquad 0<i(x,y)<\infty,\qquad 0<r(x,y)<1,
+\]
+donde $i(x,y)$ es la \textbf{irradiación}, la luz que llega a la escena (la determina la fuente), y $r(x,y)$ es la \textbf{reflectancia}, la fracción que refleja el objeto ($r=0$: absorción total; $r=1$: reflexión total). Por eso la misma hoja se ve distinta al mediodía y al atardecer: cambia $i$, no $r$. Esta es una de las razones por las que las redes de clasificación necesitan aumento de datos con cambios de brillo (capítulo~\ref{cap:regularizacion}).
+
+\section{La imagen digital}
+
+Para guardar la imagen en una computadora se \textbf{muestrea} (se toma una rejilla de puntos, los píxeles) y se \textbf{cuantiza} (cada intensidad se redondea a un número entero). El resultado es una matriz $I(x,y)$, con el origen en la esquina superior izquierda, $x$ hacia la derecha y $y$ hacia abajo.
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Resolución}: número de filas y columnas, $n\times m$. Una imagen de $1920\times1024$ píxeles tiene $1\,966\,080$ píxeles, unos 2 megapíxeles.
+  \item \textbf{Profundidad}: bits por píxel. Con 8 bits hay $2^8=256$ niveles, de 0 (negro) a 255 (blanco).
+  \item \textbf{Imagen binaria}: un bit por píxel (0 o 1). Es el resultado de umbralizar.
+\end{itemize}
+
+\subsection{Color: el modelo RGB}
+
+Una imagen a color guarda tres matrices o \emph{canales}: rojo (R), verde (G) y azul (B), cada una de 0 a 255 (o normalizada de 0 a 1). Es el modelo de cámaras, escáneres y monitores. Algunos colores:
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{\hspace{2em}}ll@{}}
+\toprule
+$(0,0,0)$ & negro & $(255,255,0)$ & amarillo\\
+$(255,0,0)$ & rojo & $(0,255,255)$ & cian\\
+$(0,255,0)$ & verde & $(255,0,255)$ & magenta\\
+$(0,0,255)$ & azul & $(255,255,255)$ & blanco\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Así, una imagen de color es un \textbf{tensor} de alto $\times$ ancho $\times$ 3. Para pasar a escala de grises se usa una suma ponderada que imita la sensibilidad del ojo, más sensible al verde:
+\[
+Y = 0.299\,R + 0.587\,G + 0.114\,B .
+\]
+Ejemplo de clase: un píxel con $R=132$, $G=255$, $B=255$ da $Y=39.5+149.7+29.1\approx 218$.
+
+\begin{nota}[OpenCV lee en BGR]
+\texttt{cv2.imread} devuelve los canales en orden \textbf{BGR}, no RGB. Antes de mostrar una imagen con Matplotlib o de pasarla a una red preentrenada hay que convertirla: \texttt{cv2.cvtColor(img, cv2.COLOR\_BGR2RGB)}. Las redes de Keras esperan RGB; el \texttt{preprocess\_input} de VGG16 recibe RGB y lo pasa internamente a BGR, restando la media de ImageNet (capítulo~\ref{cap:final}).
+\end{nota}
+
+\section{Convolución}
+
+La convolución es la operación central de este bloque y de las redes convolucionales. Un \textbf{filtro} o \textbf{kernel} $K$, una matriz pequeña, se desliza sobre la imagen; en cada posición se multiplican elemento a elemento los valores que se traslapan y se suman. Cada resultado es un píxel de la imagen de salida (el \emph{mapa de características}).
+
+\subsection{Convolución y correlación}
+
+En la definición matemática de la convolución el kernel se invierte (se rota 180$^\circ$) antes de deslizarlo; en la \textbf{correlación cruzada} no se invierte:
+\begin{align*}
+\text{correlación:}&\quad Y(i,j)=\sum_{u}\sum_{v}K(u,v)\,X(i+u,\,j+v),\\
+\text{convolución:}&\quad Y(i,j)=\sum_{u}\sum_{v}K(u,v)\,X(i-u,\,j-v).
+\end{align*}
+Las bibliotecas de aprendizaje profundo calculan correlación aunque la llamen convolución. Para una red da igual, porque los valores del kernel se aprenden: si hiciera falta invertirlo, la red aprendería el kernel invertido.
+
+\begin{ejemplo}[Ejemplo de clase: filtro de bordes verticales]
+Se aplica $K=\begin{bmatrix}-1&0&1\\-1&0&1\\-1&0&1\end{bmatrix}$, sin relleno, a
+\[
+X=\begin{bmatrix}
+2&1&0&2&3\\9&5&4&2&0\\2&3&4&5&6\\1&2&3&1&0\\0&4&4&2&8
+\end{bmatrix}.
+\]
+\textbf{Posición (1,1)}, ventana de las filas 1--3 y columnas 1--3:
+$(-1)(2)+0(1)+1(0)+(-1)(9)+0(5)+1(4)+(-1)(2)+0(3)+1(4)=-5$.\\
+\textbf{Posición (1,2)}, columnas 2--4:
+$(-1)(1)+0(0)+1(2)+(-1)(5)+0(4)+1(2)+(-1)(3)+0(4)+1(5)=0$.\\
+Al recorrer todas las posiciones:
+\[
+Y=\begin{bmatrix}-5&0&1\\-1&-2&-5\\8&-1&3\end{bmatrix}.
+\]
+La salida es de $3\times3$: un filtro de $3\times3$ sin relleno pierde un píxel en cada borde. El filtro responde a diferencias entre la columna derecha y la izquierda de la ventana, es decir, a \textbf{bordes verticales}.
+\end{ejemplo}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,scale=0.55]
+  % entrada
+  \foreach \r [count=\i from 0] in {{2,1,0,2,3},{9,5,4,2,0},{2,3,4,5,6},{1,2,3,1,0},{0,4,4,2,8}}
+    \foreach \v [count=\j from 0] in \r
+      \node[draw,minimum size=0.55cm,inner sep=0pt,font=\scriptsize] at (\j,-\i) {\v};
+  \fill[azul,opacity=0.18] (0.5,0.5) rectangle (3.5,-2.5);
+  \draw[azul,very thick] (-0.5,0.5) rectangle (2.5,-2.5);
+  \node at (2,-5.4) {$X$ (entrada $5\times5$)};
+  % kernel
+  \node at (6.3,-2) {$*$};
+  \foreach \r [count=\i from 0] in {{-1,0,1},{-1,0,1},{-1,0,1}}
+    \foreach \v [count=\j from 0] in \r
+      \node[draw,fill=verdeclaro,minimum size=0.55cm,inner sep=0pt,font=\scriptsize] at (7.5+\j,-1-\i) {$\v$};
+  \node at (8.5,-4.4) {$K$};
+  \node at (10.9,-2) {$=$};
+  \foreach \r [count=\i from 0] in {{-5,0,1},{-1,-2,-5},{8,-1,3}}
+    \foreach \v [count=\j from 0] in \r
+      \node[draw,minimum size=0.55cm,inner sep=0pt,font=\scriptsize] at (12.2+\j,-1-\i) {$\v$};
+  \draw[azul,very thick] (11.7,-0.5) rectangle (12.7,-1.5);
+  \node at (13.2,-4.4) {$Y$ ($3\times3$)};
+\end{tikzpicture}
+\caption{Convolución con un filtro de bordes verticales. El recuadro azul marca la ventana que produce $Y(1,1)=-5$; la zona sombreada, la siguiente posición.}
+\label{fig:conv_ejemplo}
+\end{figure}
+
+\subsection{Convolución en imágenes de color}
+
+En una imagen RGB el filtro también tiene tres capas, una por canal. Se convoluciona cada canal con su capa del filtro, se suman los tres resultados y se agrega un sesgo. En el ejemplo de clase, los tres canales aportaron $310$, $-170$ y $325$; con sesgo $1$ el píxel de salida vale $310-170+325+1=466$. Un filtro produce \emph{un} mapa de salida aunque la entrada tenga tres canales; con $F$ filtros se obtienen $F$ mapas. Esta es exactamente la operación de una capa \texttt{Conv2D}.
+
+\subsection{Filtros clásicos}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+\textbf{Filtro} & \textbf{Kernel} & \textbf{Efecto}\\
+\midrule
+Promedio & $\frac19\begin{bmatrix}1&1&1\\1&1&1\\1&1&1\end{bmatrix}$ & suaviza y reduce ruido\\
+Sobel horizontal & $\begin{bmatrix}-1&0&1\\-2&0&2\\-1&0&1\end{bmatrix}$ & bordes verticales\\
+Laplaciano & $\begin{bmatrix}0&1&0\\1&-4&1\\0&1&0\end{bmatrix}$ & bordes en todas direcciones\\
+Realce & $\begin{bmatrix}0&-1&0\\-1&5&-1\\0&-1&0\end{bmatrix}$ & aumenta los detalles\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Filtro gaussiano, pirámides y puntos de interés}
+
+En la primera parte de la clase 13 se estudió cómo encontrar puntos característicos de una imagen a distintas escalas, la base de métodos como SIFT.
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Filtro gaussiano.} Suaviza la imagen con el kernel
+  \[
+  G(x,y)=\frac{1}{2\pi\sigma^2}\exp\!\left(-\frac{x^2+y^2}{2\sigma^2}\right).
+  \]
+  Cuanto mayor es $\sigma$ (1, 2, 3 en los ejemplos), más se borran los detalles finos.
+  \item \textbf{Diferencia de gaussianas (DoG).} Se resta la imagen suavizada con $\sigma_1$ de la suavizada con $\sigma_2$: $\text{DoG}=G_{\sigma_2}*I-G_{\sigma_1}*I$. Resalta contornos y estructuras de un tamaño intermedio, y es una aproximación del laplaciano de la gaussiana.
+  \item \textbf{Pirámide de imágenes.} Se suaviza y se reduce la resolución sucesivamente para analizar el mismo objeto a distintos tamaños. Los niveles bajos de la pirámide corresponden a regiones pequeñas de la imagen original y los altos, a regiones grandes.
+  \item \textbf{Puntos de interés.} Se buscan máximos y mínimos locales de la DoG comparando cada píxel con sus vecinos en su escala y en las escalas anterior y posterior. Sirven para reconocer objetos, comparar imágenes y, en robótica, para estimar el movimiento de la cámara.
+\end{itemize}
+
+\section{Operaciones básicas con OpenCV}
+
+El notebook de introducción a OpenCV recorre las operaciones que se usan para preparar imágenes:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Operación} & \textbf{Funciones de OpenCV}\\
+\midrule
+Leer y convertir color & \texttt{imread}, \texttt{cvtColor(..., COLOR\_BGR2GRAY)}\\
+Suma y resta saturadas & \texttt{add}, \texttt{subtract} (los valores se limitan a 0--255)\\
+Cambiar tamaño & \texttt{resize} con interpolación \texttt{INTER\_NEAREST}, \texttt{LINEAR}, \texttt{CUBIC}, \texttt{AREA} o \texttt{LANCZOS4}\\
+Mejorar contraste & \texttt{equalizeHist} (ecualización del histograma)\\
+Filtrar & \texttt{filter2D} (kernel propio), \texttt{GaussianBlur}, \texttt{Sobel}\\
+Umbralizar & \texttt{threshold} (fijo y Otsu), \texttt{adaptiveThreshold} (media o gaussiano)\\
+Morfología & \texttt{erode}, \texttt{dilate}, \texttt{morphologyEx} (apertura y cierre)\\
+Forma & \texttt{findContours}, \texttt{moments}, \texttt{HuMoments} (invariantes a traslación, escala y rotación)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+La \textbf{apertura} (erosión seguida de dilatación) elimina manchas pequeñas; el \textbf{cierre} (dilatación seguida de erosión) rellena huecos. Los \textbf{momentos de Hu} son siete números que describen la forma de un objeto y no cambian si este se mueve, se escala o se rota; son un ejemplo de característica diseñada a mano, como las de la Figura~\ref{fig:ml_vs_dl}.
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item $f(x,y)=i(x,y)\,r(x,y)$: la intensidad depende de la iluminación y del objeto.
+  \item Imagen digital = matriz (gris) o tensor alto $\times$ ancho $\times$ 3 (RGB) con valores 0--255.
+  \item Convolución: deslizar un kernel, multiplicar y sumar. Sin relleno, un filtro de $k\times k$ reduce la salida en $k-1$ píxeles por dimensión.
+  \item En color, el filtro tiene una capa por canal y los resultados se suman: un filtro da un mapa.
+  \item OpenCV trabaja en BGR.
+\end{itemize}
+\end{ideas}
+
+\begin{codigo}
+\colab{Ejemplo\%20de\%20Visi\%C3\%B3n\%20por\%20computadora/JCOR_Introduccion_opencv.ipynb}{JCOR\_Introduccion\_opencv.ipynb}\\[3pt]
+\github{Ejemplo\%20de\%20Visi\%C3\%B3n\%20por\%20computadora/imagenes}{Ejemplo de Visión por computadora/imagenes/}
+\end{codigo}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Mostrar con Matplotlib una imagen leída con OpenCV sin convertir BGR a RGB (los colores salen invertidos).
+  \item Sumar imágenes como arreglos \texttt{uint8} de NumPy: $200+100$ da $44$ por desbordamiento; \texttt{cv2.add} satura en 255.
+  \item Confundir el orden de las dimensiones: NumPy usa (alto, ancho, canales) y \texttt{cv2.resize} pide (ancho, alto).
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item ¿Qué gris corresponde al píxel $(R,G,B)=(200,100,50)$?
+  \item Aplica el kernel laplaciano a la ventana central de la matriz $X$ del ejemplo.
+  \item ¿Cuántos valores tiene un filtro de $3\times3$ para una imagen RGB, contando el sesgo?
+  \item ¿Para qué sirve la diferencia de gaussianas?
+\end{enumerate}
+\end{repaso}

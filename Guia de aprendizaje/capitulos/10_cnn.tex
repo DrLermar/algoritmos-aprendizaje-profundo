@@ -1,0 +1,250 @@
+\chapter{Redes neuronales convolucionales}\label{cap:cnn}
+
+\clases{Clase 14 · 8 de octubre de 2026 · Clasificación de imágenes con redes convolucionales\\
+Clase 15 · 15 de octubre de 2026 · Arquitecturas de redes convolucionales y cálculo de parámetros}
+
+\section{Clasificar imágenes}
+
+Clasificar una imagen es asignarle una etiqueta: manzana, mango o fresa; fruto sano o enfermo. La clasificación es \textbf{binaria} si hay dos clases y \textbf{multiclase} si hay tres o más. El modelo debe trazar una frontera de decisión entre las clases; en imágenes reales esa frontera casi nunca es lineal, porque la iluminación, la perspectiva, la escala y las oclusiones hacen que dos imágenes de la misma clase se parezcan menos que dos de clases distintas.
+
+\subsection{Por qué no basta un MLP}
+
+Una imagen de $150\times150\times3$ tiene 67\,500 valores. Un MLP con una sola capa oculta de 512 neuronas necesitaría más de 34 millones de pesos solo en esa capa, y además trataría cada píxel como una variable independiente: si el objeto se mueve un píxel, para la red es una entrada totalmente distinta. Las \textbf{redes neuronales convolucionales} (CNN) resuelven ambos problemas con tres ideas:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Conectividad local}: cada neurona mira solo una ventana pequeña (el campo receptivo del kernel).
+  \item \textbf{Pesos compartidos}: el mismo kernel se aplica en toda la imagen, así que un detector de bordes aprendido en una esquina funciona en todas partes, con muy pocos parámetros.
+  \item \textbf{Jerarquía}: las primeras capas aprenden bordes y texturas; las siguientes combinan esos patrones en formas y partes; las últimas, en objetos.
+\end{enumerate}
+
+\section{Las piezas de una CNN}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize,>=Stealth]
+  \foreach \i in {0,...,3} \draw[fill=ambarclaro] (0.12*\i,0.12*\i) rectangle ++(1.6,1.6);
+  \node at (1,-0.35) {Imagen};
+  \foreach \i in {0,...,7} \draw[fill=azulclaro] (2.6+0.1*\i,0.1*\i) rectangle ++(1.3,1.3);
+  \node[align=center] at (3.6,-0.45) {Convolución\\+ ReLU};
+  \foreach \i in {0,...,7} \draw[fill=azulclaro!60] (4.9+0.08*\i,0.25+0.08*\i) rectangle ++(0.8,0.8);
+  \node at (5.6,-0.35) {Pooling};
+  \foreach \i in {0,...,11} \draw[fill=azulclaro] (6.6+0.07*\i,0.25+0.06*\i) rectangle ++(0.7,0.7);
+  \node[align=center] at (7.6,-0.45) {Convolución\\+ ReLU};
+  \foreach \i in {0,...,11} \draw[fill=azulclaro!60] (8.7+0.05*\i,0.45+0.04*\i) rectangle ++(0.4,0.4);
+  \node at (9.0,-0.35) {Pooling};
+  \foreach \i in {0,...,9} \draw[fill=verdeclaro] (10.3,-0.1+0.21*\i) rectangle ++(0.18,0.18);
+  \node at (10.4,-0.35) {Flatten};
+  \foreach \i in {0,...,5} \node[circle,draw,fill=verdeclaro,minimum size=4pt,inner sep=0pt] (d\i) at (11.4,0.2+0.32*\i) {};
+  \foreach \i in {0,...,2} \node[circle,draw,fill=rojoclaro,minimum size=5pt,inner sep=0pt] (o\i) at (12.4,0.6+0.4*\i) {};
+  \foreach \i in {0,...,5} \foreach \j in {0,...,2} \draw[gris!60] (d\i)--(o\j);
+  \node[align=center] at (11.9,-0.45) {Densas\\+ softmax};
+  \draw[decorate,decoration={brace,amplitude=5pt,mirror}] (2.5,-0.95)--(9.7,-0.95) node[midway,below=5pt]{extracción de características};
+  \draw[decorate,decoration={brace,amplitude=5pt,mirror}] (10.2,-0.95)--(12.6,-0.95) node[midway,below=5pt]{clasificación};
+\end{tikzpicture}
+\caption{Estructura general de una CNN.}
+\label{fig:cnn}
+\end{figure}
+
+\subsection{Capa de convolución}
+
+Aplica $F$ filtros de $k\times k\times C$ a una entrada con $C$ canales (capítulo~\ref{cap:imagen}) y produce $F$ mapas de características. Cada filtro tiene además un sesgo:
+\[
+Y_f(i,j)=\sum_{c=1}^{C}\sum_{u}\sum_{v}K_{f,c}(u,v)\,X_c(i+u,\,j+v)+b_f .
+\]
+Tres hiperparámetros controlan el tamaño de la salida:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Tamaño del filtro} $K$: un filtro de $3\times3$ sin relleno pierde un píxel en cada borde.
+  \item \textbf{Paso} (\emph{stride}) $S$: cuántos píxeles avanza el filtro. Con $S=2$ la salida se reduce a la mitad.
+  \item \textbf{Relleno} (\emph{padding}) $P$: ceros alrededor de la entrada. Con \texttt{padding='valid'} no se rellena; con \texttt{padding='same'} se rellena lo necesario para que, con $S=1$, la salida mida lo mismo que la entrada.
+\end{itemize}
+
+\begin{center}
+\begin{tcolorbox}[enhanced,colback=white,colframe=azul,width=0.6\textwidth,halign=center,boxrule=0.8pt]
+$\displaystyle \text{salida} = \left\lfloor\frac{N + 2P - K}{S}\right\rfloor + 1$
+\end{tcolorbox}
+\end{center}
+
+\begin{ejemplo}[Ejemplos de clase]
+\begin{itemize}[leftmargin=*]
+  \item Entrada $5\times5$, filtro $3\times3$, $S=1$, sin relleno: $(5-3)/1+1=3$, salida $3\times3$.
+  \item Entrada $7\times7$, filtro $3\times3$, $S=1$, \texttt{valid}: $(7-3)/1+1=5$, salida $5\times5$.
+  \item Entrada $7\times7$, filtro $3\times3$, $S=1$, \texttt{same}: con un borde de ceros la entrada efectiva es $9\times9$, $(9-3)/1+1=7$, salida $7\times7$.
+  \item Entrada $5\times5$, filtro $3\times3$, $S=2$, sin relleno: $(5-3)/2+1=2$, salida $2\times2$.
+\end{itemize}
+\end{ejemplo}
+
+\subsection{Activación ReLU}
+
+Después de cada convolución se aplica $\ReLU(x)=\max(0,x)$: los valores negativos del mapa se vuelven cero y los positivos se conservan. Introduce la no linealidad sin saturarse (capítulo~\ref{cap:mlp}).
+
+\subsection{Agrupamiento (\emph{pooling})}
+
+Reduce el tamaño espacial de los mapas, resumiendo cada ventana en un número. Con \textbf{max pooling} se toma el máximo; con \textbf{average pooling}, el promedio. No tiene parámetros que aprender. Además de reducir el cómputo, da cierta tolerancia a desplazamientos pequeños, aunque descarta información espacial. Usa la misma fórmula de tamaño: con entrada $4\times4$, ventana $2\times2$ y $S=2$, la salida es $(4-2)/2+1=2$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,scale=0.62]
+  \def\celda#1#2#3#4{\node[draw,fill=#4,minimum size=0.62cm,inner sep=0pt] at (#1,#2) {#3};}
+  \foreach \v [count=\k from 0] in {29,15,28,184,0,100,70,38,12,12,7,2,12,12,45,6}{
+    \pgfmathtruncatemacro{\r}{\k/4}\pgfmathtruncatemacro{\c}{mod(\k,4)}
+    \pgfmathtruncatemacro{\q}{(\r>1)*2+(\c>1)}
+    \ifcase\q \def\col{verdeclaro}\or \def\col{rojoclaro}\or \def\col{ambarclaro}\or \def\col{azulclaro}\fi
+    \celda{\c}{-\r}{\v}{\col}}
+  \node at (1.5,-4.1) {entrada $4\times4$};
+  \draw[->,thick] (4,-1.5)--(5.2,-0.6) node[midway,above,sloped]{máx.};
+  \draw[->,thick] (4,-1.5)--(5.2,-2.4) node[midway,below,sloped]{prom.};
+  \celda{6}{0}{100}{verdeclaro}\celda{7}{0}{184}{rojoclaro}
+  \celda{6}{-1}{12}{ambarclaro}\celda{7}{-1}{45}{azulclaro}
+  \celda{6}{-2.4}{36}{verdeclaro}\celda{7}{-2.4}{80}{rojoclaro}
+  \celda{6}{-3.4}{12}{ambarclaro}\celda{7}{-3.4}{15}{azulclaro}
+\end{tikzpicture}
+\caption{Max pooling y average pooling de $2\times2$ con paso 2 (ejemplo de clase).}
+\label{fig:pooling}
+\end{figure}
+
+\subsection{Aplanado y capas densas}
+
+\textbf{Flatten} convierte los mapas en un vector: $\begin{bmatrix}6&8\\4&7\end{bmatrix}\to[6,\,8,\,4,\,7]$. Ese vector entra a capas densas que combinan las características, y la última capa usa \texttt{softmax} para obtener probabilidades:
+\[
+p_c=\frac{e^{z_c}}{\sum_{k=1}^{C} e^{z_k}},\qquad \sum_c p_c = 1 .
+\]
+La clase predicha es la de mayor probabilidad. En arquitecturas modernas el aplanado se sustituye por \textbf{Global Average Pooling}, que promedia cada mapa en un solo número (capítulo~\ref{cap:arquitecturas}).
+
+\section{Cálculo de parámetros}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Capa} & \textbf{Número de parámetros}\\
+\midrule
+\texttt{Conv2D} con $F$ filtros $k\times k$ sobre $C$ canales & $(k\cdot k\cdot C + 1)\cdot F$\\
+\texttt{Dense} de $n_{\text{in}}$ a $n_{\text{out}}$ & $(n_{\text{in}} + 1)\cdot n_{\text{out}}$\\
+\texttt{MaxPooling2D}, \texttt{Flatten}, \texttt{Dropout} & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{ejemplo}[Ejemplo resuelto: la CNN de CIFAR-10 vista en clase]
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Capa} & \textbf{Salida} & \textbf{Parámetros}\\
+\midrule
+Entrada & $32\times32\times3$ & 0\\
+Conv2D 32, $3\times3$, valid & $30\times30\times32$ & $(3\cdot3\cdot3+1)\cdot32=896$\\
+MaxPooling $2\times2$ & $15\times15\times32$ & 0\\
+Conv2D 64, $3\times3$, valid & $13\times13\times64$ & $(3\cdot3\cdot32+1)\cdot64=18\,496$\\
+MaxPooling $2\times2$ & $6\times6\times64$ & 0\\
+Flatten & $2304$ & 0\\
+Dense 512, ReLU & 512 & $(2304+1)\cdot512=1\,180\,160$\\
+Dense 10, softmax & 10 & $(512+1)\cdot10=5\,130$\\
+\midrule
+\textbf{Total} & & $\mathbf{1\,204\,682}$\\
+\bottomrule
+\end{tabular}
+
+\medskip
+El 98\,\% de los parámetros está en la primera capa densa. Las convoluciones son baratas; las densas sobre un \emph{flatten} grande son caras. Al pasar de $13\times13$ a $6\times6$ el pooling redondea hacia abajo y la última fila y columna se descartan.
+\end{ejemplo}
+
+\section{Conjuntos de datos y arquitecturas de referencia}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Conjunto} & \textbf{Contenido}\\
+\midrule
+MNIST & Dígitos escritos a mano, $28\times28$ en gris; 60\,000 de entrenamiento y 10\,000 de prueba.\\
+CIFAR-10 & 60\,000 imágenes RGB de $32\times32$ en 10 clases (avión, automóvil, ave, gato, venado, perro, rana, caballo, barco y camión); 5000 de entrenamiento y 1000 de prueba por clase.\\
+ImageNet & Más de un millón de imágenes en 1000 clases, creado por investigadores de Princeton, Stanford y la Universidad de Carolina del Norte. Es el conjunto con el que se preentrenan las redes del capítulo~\ref{cap:transferencia}.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{LeNet-5}
+
+Una de las primeras CNN (LeCun, 1998), para dígitos: dos capas convolucionales, dos de agrupamiento y tres completamente conectadas. Su recorrido se puede verificar con la fórmula de tamaño:
+
+\begin{center}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Capa} & \textbf{Operación} & \textbf{Salida} & \textbf{Comprobación}\\
+\midrule
+Entrada & --- & $32\times32\times1$ & \\
+C1 & 6 filtros $5\times5$ & $28\times28\times6$ & $32-5+1=28$\\
+S2 & agrupamiento $2\times2$ & $14\times14\times6$ & $28/2$\\
+C3 & 16 filtros $5\times5$ & $10\times10\times16$ & $14-5+1=10$\\
+S4 & agrupamiento $2\times2$ & $5\times5\times16$ & $10/2$\\
+C5 & 120 neuronas & 120 & \\
+F6 & 84 neuronas & 84 & \\
+Salida & 10 clases & 10 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{VGG16}
+
+VGG16 (Simonyan y Zisserman, 2014) apila convoluciones $3\times3$ en cinco bloques (Conv1 a Conv5), cada uno seguido de max pooling, y termina con tres capas densas (4096, 4096 y 1000). Recibe $224\times224\times3$ y llega a $7\times7\times512$ antes de las densas. Tiene unos 138 millones de parámetros, la mayoría en las densas. Es la red preentrenada que más se usó en el curso (capítulos~\ref{cap:transferencia} y~\ref{cap:final}).
+
+\section{El notebook de CIFAR-10}
+
+El código de la clase 15 sigue el flujo completo: cargar los datos (\texttt{cifar10.load\_data()}), mostrar ejemplos, convertir las etiquetas a \emph{one-hot} (\texttt{to\_categorical}), construir el modelo, compilar con \texttt{categorical\_crossentropy}, entrenar con datos de validación y graficar las curvas de exactitud y pérdida. Se comparan dos versiones:
+
+\begin{enumerate}[leftmargin=*]
+  \item \texttt{padding='valid'}, SGD con tasa $10^{-4}$, 10 épocas. Tras 10 épocas la exactitud de validación apenas llegó a 38\,\%: con una tasa tan pequeña, SGD avanza muy despacio.
+  \item \texttt{padding='same'}, \texttt{Dropout} de 0.25 tras cada bloque y 0.5 antes de la salida, RMSprop con tasa $10^{-4}$, 100 épocas. Más épocas y un optimizador adaptativo, con regularización para que las épocas extra no produzcan sobreajuste.
+\end{enumerate}
+
+\begin{lstlisting}
+model = models.Sequential()
+model.add(layers.Conv2D(32, (3,3), activation='relu', padding='same', input_shape=(32,32,3)))
+model.add(layers.MaxPooling2D((2,2)))
+model.add(layers.Dropout(0.25))
+model.add(layers.Conv2D(64, (3,3), activation='relu', padding='same'))
+model.add(layers.MaxPooling2D((2,2)))
+model.add(layers.Dropout(0.25))
+model.add(layers.Flatten())
+model.add(layers.Dense(512, activation='relu'))
+model.add(layers.Dropout(0.5))
+model.add(layers.Dense(10, activation='softmax'))
+model.compile(loss='categorical_crossentropy',
+              optimizer=optimizers.RMSprop(learning_rate=1e-4), metrics=['acc'])
+\end{lstlisting}
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item Una CNN alterna convolución + ReLU + pooling para extraer características y termina con capas densas + softmax para clasificar.
+  \item Tamaño de salida: $\lfloor (N+2P-K)/S\rfloor+1$. \texttt{same} conserva el tamaño con $S=1$; \texttt{valid} lo reduce.
+  \item Parámetros: $(k^2C+1)F$ por convolución y $(n_{\text{in}}+1)n_{\text{out}}$ por capa densa. El pooling no tiene.
+  \item La mayor parte de los parámetros suele estar en la primera capa densa.
+\end{itemize}
+\end{ideas}
+
+\begin{codigo}
+\colab{CIFAR/1_JC_CIFAR10.ipynb}{CIFAR/1\_JC\_CIFAR10.ipynb}
+\end{codigo}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item No normalizar los píxeles (dividir entre 255): la pérdida empieza enorme y el entrenamiento es lento.
+  \item Usar \texttt{categorical\_crossentropy} con etiquetas enteras (requiere \emph{one-hot}) o \texttt{sparse\_categorical\_crossentropy} con \emph{one-hot}.
+  \item Olvidar que \texttt{valid} reduce el tamaño en cada capa: con muchas capas el mapa se acaba.
+  \item Juzgar un modelo por la exactitud de entrenamiento sin mirar la de validación.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item ¿Qué tamaño de salida da una entrada de $224\times224$ con filtro $7\times7$, $S=2$ y $P=3$?
+  \item ¿Cuántos parámetros tiene una \texttt{Conv2D(64, (3,3))} sobre una entrada de 64 canales?
+  \item Repite el conteo de la CNN de CIFAR-10 con \texttt{padding='same'}. ¿Qué capa cambia más?
+  \item ¿Por qué una CNN necesita muchos menos parámetros que un MLP para la misma imagen?
+\end{enumerate}
+\end{repaso}

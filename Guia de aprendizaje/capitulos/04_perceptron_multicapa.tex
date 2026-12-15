@@ -1,0 +1,277 @@
+\chapter{El perceptrón multicapa y la retropropagación}\label{cap:mlp}
+
+\clases{Clase 5 · 31 de agosto de 2026 · Perceptrón multicapa\\
+Clase 8 · 17 de septiembre de 2026 · Introducción al \emph{deep learning} y a las redes neuronales}
+
+\section{Arquitectura}
+
+Un \textbf{perceptrón multicapa} (MLP, \emph{multilayer perceptron}) apila neuronas en capas: una capa de entrada que solo reparte los datos, una o más \textbf{capas ocultas} y una capa de salida. Cada neurona de una capa recibe todas las salidas de la capa anterior (capas \emph{densas} o completamente conectadas). Cuando hay varias capas ocultas se habla de una red \emph{profunda}; de ahí el nombre \emph{deep learning}.
+
+En forma matricial, una capa con matriz de pesos $W$ (una columna por neurona), sesgos $\mathbf{b}$ y activación $f$ calcula
+\[
+\mathbf{h} = f\bigl(\mathbf{x}^\top W + \mathbf{b}\bigr),
+\]
+y la salida de una capa es la entrada de la siguiente. A este cálculo de izquierda a derecha se le llama \textbf{propagación hacia adelante} (\emph{forward pass}).
+
+\section{Funciones de activación}
+
+Si todas las activaciones fueran lineales, varias capas equivaldrían a una sola (el producto de matrices es otra matriz) y la red seguiría trazando solo rectas. Las activaciones no lineales son las que le dan poder a la red. Además, para entrenar con gradientes deben ser derivables, por eso el escalón del perceptrón se sustituye por funciones suaves:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+\begin{axis}[width=4.7cm,height=3.8cm,axis lines=middle,xmin=-5,xmax=5,ymin=-0.2,ymax=1.2,xtick={-4,0,4},ytick={0,0.5,1},title={Sigmoide}]
+\addplot[azul,thick,domain=-5:5,samples=80]{1/(1+exp(-x))};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}[font=\scriptsize]
+\begin{axis}[width=4.7cm,height=3.8cm,axis lines=middle,xmin=-4,xmax=4,ymin=-1.3,ymax=1.3,xtick={-3,0,3},ytick={-1,0,1},title={Tangente hiperbólica}]
+\addplot[verdeuach,thick,domain=-4:4,samples=80]{tanh(x)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}[font=\scriptsize]
+\begin{axis}[width=4.7cm,height=3.8cm,axis lines=middle,xmin=-3,xmax=3,ymin=-0.5,ymax=3,xtick={-2,0,2},ytick={0,1,2},title={ReLU}]
+\addplot[rojo,thick,domain=-3:3,samples=60]{max(0,x)};
+\end{axis}
+\end{tikzpicture}
+\caption{Funciones de activación más usadas.}
+\label{fig:activaciones}
+\end{figure}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Función} & \textbf{Fórmula} & \textbf{Derivada} & \textbf{Uso típico}\\
+\midrule
+Sigmoide & $\sigma(n)=\dfrac{1}{1+e^{-n}}$ & $\sigma(n)\,(1-\sigma(n))$ & salida binaria (probabilidad)\\
+Tangente hiperbólica & $\tanh(n)$ & $1-\tanh^2(n)$ & capas ocultas centradas en 0\\
+ReLU & $\max(0,n)$ & 1 si $n>0$; 0 si no & capas ocultas de redes profundas\\
+Softmax & $\dfrac{e^{n_c}}{\sum_k e^{n_k}}$ & --- & salida multiclase\\
+Lineal & $n$ & 1 & salida de regresión\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La sigmoide y la tangente hiperbólica se \emph{saturan}: para $|n|$ grande su derivada es casi cero y el gradiente casi no pasa hacia las primeras capas (\emph{desvanecimiento del gradiente}). ReLU no se satura para $n>0$, y por eso es la activación estándar en las capas ocultas de las CNN.
+
+\section{Retropropagación del error}
+
+El problema que dejó el capítulo anterior es cómo corregir los pesos de una neurona oculta si no se sabe cuál debería ser su salida. La \textbf{retropropagación} (\emph{backpropagation}, Rumelhart, Hinton y Williams, 1986) lo resuelve con la regla de la cadena: el error de la salida se reparte hacia atrás, a cada peso, en proporción a cuánto contribuyó a él.
+
+\subsection{Caso de la clase: red 2-2-1 con activaciones lineales}
+
+En la clase 5 se resolvió paso a paso una red con dos entradas, dos neuronas ocultas y una salida, todas con activación lineal (es la red de la Figura~\ref{fig:mlp221}, en la sección~\ref{sec:tarea2}). Con el error cuadrático $E=\frac12(\hat y - y)^2$ y $\Delta = \hat y - y$ (predicción menos valor real), las derivadas son:
+
+\begin{align*}
+\text{capa de salida:}\quad & \frac{\partial E}{\partial w_5} = \Delta\, h_1, \qquad \frac{\partial E}{\partial w_6} = \Delta\, h_2,\\[2pt]
+\text{capa oculta:}\quad & \frac{\partial E}{\partial w_1} = \Delta\, w_5\, x_1, \quad \frac{\partial E}{\partial w_2} = \Delta\, w_5\, x_2, \quad \frac{\partial E}{\partial w_3} = \Delta\, w_6\, x_1, \quad \frac{\partial E}{\partial w_4} = \Delta\, w_6\, x_2 .
+\end{align*}
+
+Cada peso se actualiza con $w \leftarrow w - \alpha\,\partial E/\partial w$. En forma matricial:
+\[
+\begin{bmatrix}w_5\\w_6\end{bmatrix} \leftarrow \begin{bmatrix}w_5\\w_6\end{bmatrix} - \alpha\,\Delta\begin{bmatrix}h_1\\h_2\end{bmatrix},
+\qquad
+\begin{bmatrix}w_1 & w_3\\ w_2 & w_4\end{bmatrix} \leftarrow \begin{bmatrix}w_1 & w_3\\ w_2 & w_4\end{bmatrix} - \alpha\,\Delta\begin{bmatrix}x_1\\x_2\end{bmatrix}\begin{bmatrix}w_5 & w_6\end{bmatrix}.
+\]
+El segundo término es un producto exterior: la entrada de la capa por el ``error'' que llega a cada neurona oculta.
+
+\subsection{Caso general: la regla delta}
+
+Con activaciones no lineales aparece la derivada de la activación. Para una neurona de salida con entrada neta $n$ y salida $a=f(n)$:
+\[
+\delta^{\text{salida}} = (a - t)\, f'(n),
+\]
+y para una neurona oculta $j$, que alimenta a las neuronas $k$ de la capa siguiente:
+\[
+\delta_j = f'(n_j)\sum_k w_{jk}\,\delta_k .
+\]
+Todos los pesos se actualizan igual: $w_{ij} \leftarrow w_{ij} - \alpha\,\delta_j\, x_i$, donde $x_i$ es la entrada que llega por ese peso. El cálculo de los $\delta$ va de la salida hacia la entrada, y de ahí el nombre del método. En el ejemplo lineal $f'(n)=1$, así que $\delta=\Delta$.
+
+\section{Tarea 2: retropropagación calculada a mano}\label{sec:tarea2}
+
+\subsection{Planteamiento}
+
+La segunda tarea fue repetir, época por época, el entrenamiento de la red 2-2-1 de la clase 5 hasta ver cómo baja el error. La red tiene activaciones lineales, un solo patrón de entrenamiento y estos datos:
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Entradas & $\mathbf{x}=[2,\ 3]$\\
+Salida deseada & $y=1$\\
+Pesos iniciales & $w_1=0.11,\ w_2=0.21,\ w_3=0.12,\ w_4=0.08,\ w_5=0.14,\ w_6=0.15$\\
+Tasa de aprendizaje & $\alpha=0.05$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+  n/.style={circle,draw,minimum size=9mm,inner sep=0pt}]
+  \node[n,fill=ambarclaro] (x1) at (0,1.2) {$2$};
+  \node[n,fill=ambarclaro] (x2) at (0,-1.2) {$3$};
+  \node[n,fill=azulclaro] (h1) at (3.4,1.2) {$h_1$};
+  \node[n,fill=azulclaro] (h2) at (3.4,-1.2) {$h_2$};
+  \node[n,fill=verdeclaro] (o) at (6.6,0) {$\hat y$};
+  \draw[->] (x1)--node[above,font=\scriptsize]{$w_1=0.11$}(h1);
+  \draw[->] (x1)--node[pos=0.22,above,font=\scriptsize,sloped]{$w_3=0.12$}(h2);
+  \draw[->] (x2)--node[pos=0.22,below,font=\scriptsize,sloped]{$w_2=0.21$}(h1);
+  \draw[->] (x2)--node[below,font=\scriptsize]{$w_4=0.08$}(h2);
+  \draw[->] (h1)--node[above,font=\scriptsize,sloped]{$w_5=0.14$}(o);
+  \draw[->] (h2)--node[below,font=\scriptsize,sloped]{$w_6=0.15$}(o);
+  \node[font=\sffamily\scriptsize,gris] at (0,2.1) {Entrada};
+  \node[font=\sffamily\scriptsize,gris] at (3.4,2.1) {Capa oculta};
+  \node[font=\sffamily\scriptsize,gris] at (6.6,0.9) {Salida ($y=1$)};
+\end{tikzpicture}
+\caption{Red de la Tarea 2 con sus pesos iniciales.}
+\label{fig:mlp221}
+\end{figure}
+
+\subsection{Procedimiento}
+
+Cada época tiene cuatro pasos, con las fórmulas de la sección anterior:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Propagación hacia adelante:} $[h_1\ h_2] = [x_1\ x_2]\,W$ y $\hat y = [h_1\ h_2]\,[w_5\ w_6]^\top$.
+  \item \textbf{Error:} $E=\tfrac12(\hat y - y)^2$ y $\Delta=\hat y - y$.
+  \item \textbf{Pesos de salida:} $w_5 \leftarrow w_5-\alpha\Delta h_1$, $w_6\leftarrow w_6-\alpha\Delta h_2$.
+  \item \textbf{Pesos ocultos:} $W \leftarrow W - \alpha\Delta\,\mathbf{x}^\top[w_5\ w_6]$, usando los $w_5,w_6$ \emph{de antes} del paso 3.
+\end{enumerate}
+Los resultados se redondearon a dos decimales al final de cada época, igual que en la libreta.
+
+\subsection{Resultados}
+
+\begin{ejemplo}[Época 1 desarrollada]
+\textbf{1. Propagación hacia adelante.}
+\[
+[2\ \ 3]\begin{bmatrix}0.11 & 0.12\\0.21 & 0.08\end{bmatrix} = [0.85\ \ 0.48],
+\qquad
+\hat y = [0.85\ \ 0.48]\begin{bmatrix}0.14\\0.15\end{bmatrix} = 0.191 .
+\]
+\textbf{2. Error.} $E = \tfrac12(0.191-1)^2 = 0.327$ y $\Delta = 0.191 - 1 = -0.809$.
+
+\textbf{3. Pesos de salida.}
+\[
+\begin{bmatrix}w_5\\w_6\end{bmatrix} = \begin{bmatrix}0.14\\0.15\end{bmatrix} - (0.05)(-0.809)\begin{bmatrix}0.85\\0.48\end{bmatrix} = \begin{bmatrix}0.174\\0.169\end{bmatrix}\approx\begin{bmatrix}0.17\\0.17\end{bmatrix}.
+\]
+\textbf{4. Pesos ocultos} (con los $w_5$, $w_6$ anteriores):
+\[
+\begin{bmatrix}w_1 & w_3\\ w_2 & w_4\end{bmatrix} = \begin{bmatrix}0.11 & 0.12\\0.21 & 0.08\end{bmatrix} + 0.0405\begin{bmatrix}0.28 & 0.30\\0.42 & 0.45\end{bmatrix}
+= \begin{bmatrix}0.121 & 0.132\\0.227 & 0.098\end{bmatrix}\approx\begin{bmatrix}0.12 & 0.13\\0.23 & 0.10\end{bmatrix}.
+\]
+La matriz $\begin{bmatrix}0.28 & 0.30\\0.42 & 0.45\end{bmatrix}$ es el producto exterior $[2\ 3]^\top[0.14\ 0.15]$.
+\end{ejemplo}
+
+Las épocas 2 a 6 siguen el mismo camino. La tabla~\ref{tab:t2-epocas} reúne lo que entra y sale de cada una.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Seis épocas de retropropagación de la Tarea 2. Los pesos son los que quedan \emph{al final} de cada época.}
+\label{tab:t2-epocas}
+\begin{tabular}{@{}c|cc|c|c|cccc|cc@{}}
+\toprule
+Época & $h_1$ & $h_2$ & $\hat y$ & $E$ & $w_1$ & $w_2$ & $w_3$ & $w_4$ & $w_5$ & $w_6$\\
+\midrule
+1 & 0.85 & 0.48 & 0.191 & 0.327 & 0.12 & 0.23 & 0.13 & 0.10 & 0.17 & 0.17\\
+2 & 0.92 & 0.56 & 0.260 & 0.270 & 0.13 & 0.25 & 0.14 & 0.12 & 0.20 & 0.19\\
+3 & 1.01 & 0.64 & 0.324 & 0.230 & 0.14 & 0.27 & 0.15 & 0.14 & 0.23 & 0.21\\
+4 & 1.09 & 0.72 & 0.400 & 0.180 & 0.15 & 0.29 & 0.16 & 0.16 & 0.26 & 0.23\\
+5 & 1.17 & 0.80 & 0.488 & 0.130 & 0.16 & 0.31 & 0.17 & 0.18 & 0.29 & 0.25\\
+6 & 1.25 & 0.88 & 0.583 & 0.087 & \multicolumn{6}{c}{(se detuvo el cálculo)}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\textwidth,height=5.2cm,xlabel={Época},ylabel={},
+  xmin=0.7,xmax=6.3,ymin=0,ymax=0.7,xtick={1,...,6},grid=major,grid style={gris!20},
+  legend style={font=\scriptsize,at={(0.03,0.97)},anchor=north west},tick label style={font=\scriptsize},label style={font=\small}]
+  \addplot[azul,thick,mark=*] coordinates {(1,0.191)(2,0.26)(3,0.3236)(4,0.4)(5,0.4882)(6,0.5825)};
+  \addlegendentry{Salida $\hat y$}
+  \addplot[rojo,thick,mark=square*] coordinates {(1,0.327)(2,0.27)(3,0.23)(4,0.18)(5,0.13)(6,0.087)};
+  \addlegendentry{Error $E$}
+\end{axis}
+\end{tikzpicture}
+\caption{Evolución de la salida y del error en la Tarea 2.}
+\end{figure}
+
+\subsection{Conclusión}
+
+En seis épocas el error bajó de $0.327$ a $0.087$ y la salida pasó de $0.191$ a $0.583$. El descenso se acelera porque, al crecer los pesos, crecen también $h_1$ y $h_2$, y con ellos el tamaño de cada corrección ($\alpha\Delta h$). Todos los pesos aumentan, porque $\Delta<0$ en todas las épocas: la red se queda corta y la regla empuja la salida hacia arriba. Con más épocas $\hat y$ se acercaría a 1; con una tasa de aprendizaje mucho mayor, en cambio, podría pasarse de largo y oscilar.
+
+\begin{tarea}{Archivos de la Tarea 2}
+Desarrollo completo de las seis épocas en el repositorio.\\[4pt]
+\github{Tarea\%202}{Tarea 2/README.md}
+\end{tarea}
+
+\section{De la teoría a Keras: XOR}
+
+En la clase 8 se pasó del cálculo a mano a una biblioteca. Keras construye la red, calcula los gradientes de forma automática y aplica el optimizador. El ejemplo fue XOR con la misma arquitectura 2-2-1, ahora con sigmoides:
+
+\begin{lstlisting}
+import numpy as np
+from keras.models import Sequential
+from keras.layers import Dense
+from tensorflow.keras.optimizers import Adam
+
+X = np.array([[0,0],[0,1],[1,0],[1,1]])
+y = np.array([[0],[1],[1],[0]])
+
+model = Sequential()
+model.add(Dense(2, input_dim=2, activation='sigmoid'))   # capa oculta: h1, h2
+model.add(Dense(1, activation='sigmoid'))                # salida
+
+model.compile(loss='binary_crossentropy',
+              optimizer=Adam(learning_rate=0.01),
+              metrics=['binary_accuracy'])
+model.fit(X, y, epochs=2000)
+print(np.round(model.predict(X)))                        # [[0],[1],[1],[0]]
+W_oculta, b_oculta = model.layers[0].get_weights()       # pesos aprendidos
+\end{lstlisting}
+
+Tres decisiones aparecen por primera vez y se repiten en todo el curso: la \textbf{función de pérdida} (\texttt{binary\_crossentropy} para salidas 0/1), el \textbf{optimizador} (Adam, capítulo~\ref{cap:regularizacion}) y la \textbf{métrica} que se reporta.
+
+En la Tarea 3 se entrenó esta red y se obtuvieron los pesos
+\begin{align*}
+h_1 &= \sigma(11.96\,x_1 - 12.25\,x_2 - 6.27),\\
+h_2 &= \sigma(-12.32\,x_1 + 12.03\,x_2 - 6.29),\\
+y &= \sigma(16.99\,h_1 + 16.95\,h_2 - 8.49).
+\end{align*}
+Su interpretación confirma la Figura~\ref{fig:xor_regiones}: $h_1$ se enciende solo con $(1,0)$, $h_2$ solo con $(0,1)$, y la salida es un OR de las dos. Esa red se llevó después a un circuito (sección~\ref{sec:tarea3}).
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item Un MLP encadena capas densas $\mathbf{h}=f(\mathbf{x}^\top W+\mathbf{b})$. Sin activaciones no lineales, varias capas equivalen a una.
+  \item Retropropagación: se calcula el error en la salida y se reparte hacia atrás con la regla de la cadena. Cada peso cambia en $-\alpha\,\delta\,x$.
+  \item Se actualizan las capas ocultas con los pesos de salida \emph{anteriores} a la actualización.
+  \item En Keras se eligen arquitectura, pérdida, optimizador y métrica; los gradientes se calculan solos.
+\end{itemize}
+\end{ideas}
+
+\begin{codigo}
+\colab{Codigos_de_clase/Clase08_XOR_Keras.ipynb}{Clase08\_XOR\_Keras.ipynb}\\[3pt]
+\colab{Tarea\%203/Tarea3_Algoritmos_AP.ipynb}{Tarea 3/Tarea3\_Algoritmos\_AP.ipynb}
+\end{codigo}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Actualizar primero $w_5,w_6$ y usar esos valores nuevos para corregir la capa oculta.
+  \item Confundir el signo de $\Delta$: aquí $\Delta=\hat y - y$, por eso el paso es $-\alpha\Delta$.
+  \item Usar sigmoide en las capas ocultas de redes profundas y sorprenderse de que no aprendan (desvanecimiento del gradiente).
+  \item Usar \texttt{mean\_squared\_error} con salidas de clasificación cuando la entropía cruzada converge mejor (ver el notebook didáctico de navegación, capítulo~\ref{cap:controladores}).
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item Calcula la época 2 de la Tarea 2 partiendo de los pesos de la época 1 y comprueba que $\hat y\approx0.26$.
+  \item ¿Por qué no se puede entrenar un MLP con la función escalón?
+  \item Con los pesos de la Tarea 3, evalúa la red para $(1,1)$ y explica por qué la salida es 0.
+  \item ¿Qué papel cumple cada una de las tres cosas que se pasan a \texttt{compile}?
+\end{enumerate}
+\end{repaso}

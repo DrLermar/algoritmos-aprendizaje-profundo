@@ -1,0 +1,333 @@
+\chapter{Controladores neuronales para sistemas binarios}\label{cap:controladores}
+
+\clases{Clase 9 · 21 de septiembre de 2026 · Controladores neuronales y sistemas binarios}
+
+\section{De la tabla de verdad a la red neuronal}
+
+Muchos sistemas de control agrícola e industrial son \emph{combinacionales}: sensores que valen 0 o 1 (hay o no hay botella, el suelo está seco o húmedo, hay o no hay obstáculo) y actuadores que se encienden o se apagan. La forma clásica de diseñarlos es escribir la tabla de verdad, simplificarla con mapas de Karnaugh y construir el circuito con compuertas o programarla con \texttt{if}.
+
+El enfoque de la clase fue otro: \textbf{la tabla de verdad es un conjunto de entrenamiento}. Cada estado (fila) es un patrón de entrada con su salida deseada, y una red neuronal aprende el mapeo completo. Las ventajas son que la misma arquitectura sirve para cualquier tabla, que modificar el comportamiento solo exige cambiar filas y reentrenar, y que la red entrenada se reduce a unas cuantas multiplicaciones de matrices que caben en un microcontrolador.
+
+El procedimiento es siempre el mismo:
+
+\begin{enumerate}[leftmargin=*]
+  \item Definir entradas (sensores) y salidas (actuadores) y su codificación.
+  \item Escribir los estados y su interpretación; descartar los físicamente imposibles.
+  \item Elegir la arquitectura: una capa si el problema es linealmente separable; una capa oculta si no.
+  \item Entrenar y verificar \emph{todos} los estados, no solo un porcentaje global.
+\end{enumerate}
+
+\section{Ejemplo 1: línea de llenado de botellas}
+
+Cuatro sensores (presencia en tres puntos de la banda y nivel de llenado) gobiernan cuatro actuadores (banda transportadora, rotor, bomba y válvula):
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}c cccc|cccc >{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \multicolumn{4}{c|}{\textbf{Sensores}} & \multicolumn{4}{c}{\textbf{Actuadores}} & \\
+\textbf{Estado} & S1 & S2 & S3 & S4 & M1 & M2 & M3 & M4 & \textbf{Interpretación}\\
+ & \scriptsize pres. & \scriptsize pres. & \scriptsize pres. & \scriptsize llenado & \scriptsize banda & \scriptsize rotor & \scriptsize bomba & \scriptsize válvula & \\
+\midrule
+E1 & 0&0&0&0 & 0&0&0&0 & Sin botellas: todo apagado\\
+E2 & 1&0&0&0 & 1&0&0&0 & S1 detecta botella: avanza la banda\\
+E3 & 1&1&0&0 & 1&1&0&0 & S1 y S2 detectan: además gira el rotor\\
+E4 & 0&1&0&0 & 0&1&0&0 & Solo S2: solo el rotor\\
+E5 & 0&0&1&0 & 0&0&1&1 & S3 detecta: se detiene el rotor, abre la válvula y enciende la bomba\\
+E6 & 0&0&1&1 & 0&1&0&0 & Botella llena: apaga bomba, cierra válvula, gira el rotor\\
+E7 & 0&1&1&0 & 0&0&1&1 & S2 detecta pero se está llenando otra: el rotor espera\\
+E8 & 1&1&1&0 & 1&0&1&1 & Llenando: no se permite el rotor aunque S1 y S2 estén activos\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Los estados E7 y E8 muestran por qué una red es cómoda: las reglas tienen prioridades (``mientras se llena, el rotor no gira'') que complican el diseño con compuertas pero que la red aprende de los ejemplos sin más.
+
+\section{Ejemplo 2: el carrito oruga}
+
+Un robot con orugas tiene cuatro sensores de distancia (derecha, izquierda, frente y atrás) y dos motores. Cada sensor vale $1$ si el objeto está \emph{cerca} y $-1$ si está \emph{lejos}; por eso se usó un perceptrón con salida $\hardlims$ (Figura~\ref{fig:carrito}). Se le presentaron siete patrones:
+
+\begin{center}
+\small
+\begin{tabular}{@{}cccc|cc@{}}
+\toprule
+S1 (der.) & S2 (izq.) & S3 (frente) & S4 (atrás) & M1 (der.) & M2 (izq.)\\
+\midrule
+ 1 &  1 &  1 & $-1$ & $-1$ & $-1$\\
+$-1$ &  1 &  1 & $-1$ &  1 & $-1$\\
+ 1 & $-1$ & $-1$ &  1 & $-1$ &  1\\
+ 1 &  1 & $-1$ & $-1$ &  1 &  1\\
+ 1 & $-1$ &  1 & $-1$ & $-1$ &  1\\
+ 1 &  1 & $-1$ &  1 &  1 &  1\\
+$-1$ & $-1$ &  1 &  1 & $-1$ &  1\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+  s/.style={draw,fill=ambarclaro,minimum width=1.4cm,minimum height=0.6cm,font=\scriptsize\sffamily},
+  n/.style={circle,draw,fill=rojoclaro,minimum size=8mm,inner sep=0pt}]
+  \foreach \i/\t in {1/Sensor 1,2/Sensor 2,3/Sensor 3,4/Sensor 4}
+    \node[s] (s\i) at (0,1.8-1.2*\i+1.2) {\t};
+  \node[n] (m1) at (3.4,0.9) {$\Sigma$};
+  \node[n] (m2) at (3.4,-0.9) {$\Sigma$};
+  \foreach \i in {1,...,4} {\draw[->] (s\i.east)--(m1); \draw[->] (s\i.east)--(m2);}
+  \node[right=0.5cm of m1,font=\scriptsize\sffamily] (o1) {Motor 1};
+  \node[right=0.5cm of m2,font=\scriptsize\sffamily] (o2) {Motor 2};
+  \draw[->] (m1)--(o1); \draw[->] (m2)--(o2);
+  \node[font=\scriptsize] at (3.4,-2.0) {$\hardlims$};
+\end{tikzpicture}
+\caption{Perceptrón de 4 entradas y 2 salidas para el carrito oruga.}
+\label{fig:carrito}
+\end{figure}
+
+\subsection{Versión con Keras: 16 combinaciones}
+
+En el notebook \emph{Proyecto carrito 4 ruedas} la tabla se extendió a las $2^4=16$ combinaciones de cuatro sensores binarios, con cuatro salidas, y se entrenó un MLP:
+
+\begin{lstlisting}
+model = Sequential()
+model.add(Dense(8, input_dim=4, activation='relu'))   # capa oculta
+model.add(Dense(4, activation='sigmoid'))             # una salida por actuador
+model.compile(loss='mean_squared_error', optimizer='adam',
+              metrics=['binary_accuracy'])
+model.fit(training_data, target_data, epochs=1500)
+\end{lstlisting}
+
+La red tiene $4\cdot8+8=40$ parámetros en la capa oculta y $8\cdot4+4=36$ en la de salida: 76 en total. La salida \texttt{sigmoid} entrega un valor entre 0 y 1 por actuador, que se redondea para obtener la orden.
+
+\section{Otras aplicaciones vistas en clase}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Estrés térmico en lechones.} Los lechones recién nacidos necesitan 30--32~$^\circ$C y los de engorda 20--24~$^\circ$C. Con sensores de temperatura y humedad adecuadas (1 = sí, 0 = no) se decide encender ventiladores o calefacción.
+  \item \textbf{Riego considerando la humedad del suelo.} Cuatro sensores (iluminación, temperatura, humedad y nivel del tinaco) y cuatro actuadores (lámpara, ventilas, riego y bomba de llenado).
+\end{itemize}
+
+\section{Tarea 5: navegación autónoma de un robot agrícola}\label{sec:tarea5}
+
+\subsection{Planteamiento}
+
+Para que un robot agrícola recorra un cultivo por sí solo se han usado sensores de proximidad, encoders, unidades inerciales (IMU), cámaras con visión artificial y posicionamiento satelital (GNSS). Cada tecnología funciona bien en unos escenarios y falla en otros. La Tarea 5 plantea la lógica de un \textbf{controlador supervisor} para un robot diferencial de dos motores que debe avanzar entre hileras de plantas, dar vuelta al final del surco y entrar en el siguiente, con el fin de realizar labores culturales en las primeras etapas del cultivo.
+
+El reparto de tareas entre sensores es el siguiente: los sensores de proximidad laterales y la cámara mantienen al robot centrado; la cámara detecta además el final de la hilera; el encoder y la IMU miden distancias y rumbos, y son los sensores principales para el cambio de surco; el GNSS define los límites de la parcela.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{figuras/t5_robot.png}
+\caption{Robot diferencial con cámara, sensores de proximidad, encoders, GNSS e IMU.}
+\end{figure}
+
+\subsection{Variables del controlador}
+
+El controlador recibe diez entradas binarias, que vienen de la fusión de los sensores y del planificador de cobertura, y entrega siete salidas que definen el comportamiento del robot.
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Entradas del controlador (valor 1).}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Var. & Tecnología & Significado cuando vale 1\\
+\midrule
+VI & Cámara & El robot está desviado a la izquierda del centro del surco\\
+VD & Cámara & El robot está desviado a la derecha del centro del surco\\
+PI & Proximidad izquierda, umbral corto & Hilera demasiado cerca del costado izquierdo\\
+PD & Proximidad derecha, umbral corto & Hilera demasiado cerca del costado derecho\\
+AI & Proximidad izquierda, umbral largo & Ausencia de planta a la izquierda, sostenida en distancia\\
+AD & Proximidad derecha, umbral largo & Ausencia de planta a la derecha, sostenida en distancia\\
+FV & Cámara & Ya no se detectan hileras en la región de avance\\
+FD & Encoder + IMU & Distancia recorrida $\ge$ longitud esperada del surco menos un margen\\
+FG & GNSS & La posición cae en la zona de cabecera\\
+DG & Planificador & El siguiente surco está a la izquierda (0: a la derecha)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\caption{Salidas del controlador.}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Var. & Acción & Observación\\
+\midrule
+A1 & Avance recto & El control continuo calcula la velocidad\\
+A2 & Corrección a la derecha & El control continuo calcula la magnitud del giro\\
+A3 & Corrección a la izquierda & El control continuo calcula la magnitud del giro\\
+A4 & Maniobra de giro a la derecha & Orden al secuenciador, no comando directo a motores\\
+A5 & Maniobra de giro a la izquierda & Orden al secuenciador, no comando directo a motores\\
+A6 & Paro & Detención con aviso al operador\\
+A7 & Velocidad reducida & Modificador independiente de A1--A6\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+De las $2^{10}=1024$ combinaciones, se descartan las físicamente imposibles: una hilera no puede estar ``demasiado cerca'' y ``ausente'' en el mismo costado (PI y AI, o PD y AD, a la vez). Quedan \textbf{576 estados}.
+
+\subsection{Fusión de evidencia para el fin de surco}
+
+Ninguna fuente es confiable por sí sola para decidir que el surco terminó: la cámara puede perder la hilera en un hueco del cultivo, la odometría acumula error y el GNSS tiene incertidumbre. Por eso se cuenta cuántas fuentes coinciden, $E = FV + FD + FG$. $E$ no es una entrada de la red; es un criterio para construir la tabla.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+$E$ & Lectura & Acción del controlador\\
+\midrule
+0 & Ninguna fuente indica fin de surco & Navegación normal a velocidad plena\\
+1 & Evidencia parcial de una fuente & Continuar a velocidad reducida para verificar\\
+2 & Confirmado por dos fuentes & Maniobra de giro si el ``candado lateral'' está abierto (AI $=$ AD $=1$: ya no hay plantas a los lados)\\
+3 & Confirmado por las tres fuentes & Maniobra de giro; el escalamiento libera el candado lateral\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Reglas con prioridad}
+
+En lugar de escribir 576 filas a mano, la tabla se describe con 15 reglas que se revisan en orden: la primera que se cumple decide. En la tabla, ``--'' significa cualquier valor no cubierto por una regla anterior; la columna \emph{Estados} cuenta cuántos de los 576 estados resuelve cada regla.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.1}
+\caption{Las 15 reglas del controlador supervisor, en orden de prioridad.}
+\label{tab:t5-reglas}
+\begin{tabular}{@{}l|cccccccccc|l c r >{\raggedright\arraybackslash}p{4.3cm}@{}}
+\toprule
+Regla & VI & VD & PI & PD & AI & AD & FV & FD & FG & DG & Acción & A7 & Estados & Interpretación\\
+\midrule
+R1 & -- & -- & 1 & 1 & -- & -- & -- & -- & -- & -- & Paro & 0 & 64 & Surco obstruido en ambos lados\\
+R2 & -- & -- & -- & -- & -- & -- & 1 & 1 & 1 & 0 & Giro der. & 1 & 32 & Fin confirmado por las 3 fuentes ($E=3$)\\
+R3 & -- & -- & -- & -- & -- & -- & 1 & 1 & 1 & 1 & Giro izq. & 1 & 32 & Fin confirmado por las 3 fuentes ($E=3$)\\
+R4 & -- & -- & -- & -- & 1 & 1 & 1 & 1 & 0 & 0 & Giro der. & 1 & 4 & $E=2$ visión+odometría, candado abierto\\
+R5 & -- & -- & -- & -- & 1 & 1 & 1 & 1 & 0 & 1 & Giro izq. & 1 & 4 & $E=2$ visión+odometría, candado abierto\\
+R6 & -- & -- & -- & -- & 1 & 1 & 1 & 0 & 1 & 0 & Giro der. & 1 & 4 & $E=2$ visión+GNSS, candado abierto\\
+R7 & -- & -- & -- & -- & 1 & 1 & 1 & 0 & 1 & 1 & Giro izq. & 1 & 4 & $E=2$ visión+GNSS, candado abierto\\
+R8 & -- & -- & -- & -- & 1 & 1 & 0 & 1 & 1 & 0 & Giro der. & 1 & 4 & $E=2$ odometría+GNSS, candado abierto\\
+R9 & -- & -- & -- & -- & 1 & 1 & 0 & 1 & 1 & 1 & Giro izq. & 1 & 4 & $E=2$ odometría+GNSS, candado abierto\\
+R10 & -- & -- & 1 & -- & -- & -- & -- & -- & -- & -- & Corr. der. & 1 & 112 & Hilera muy cerca a la izquierda\\
+R11 & -- & -- & -- & 1 & -- & -- & -- & -- & -- & -- & Corr. izq. & 1 & 112 & Hilera muy cerca a la derecha\\
+R12 & 1 & 1 & -- & -- & -- & -- & -- & -- & -- & -- & Paro & 0 & 50 & Lectura de visión físicamente imposible\\
+R13 & 1 & -- & -- & -- & -- & -- & -- & -- & -- & -- & Corr. der. & $E\ge1$ & 50 & Desviado a la izquierda\\
+R14 & -- & 1 & -- & -- & -- & -- & -- & -- & -- & -- & Corr. izq. & $E\ge1$ & 50 & Desviado a la derecha\\
+R15 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- & Recto & $E\ge1$ & 50 & Centrado, sin evidencia de fin de surco\\
+\midrule
+\multicolumn{13}{r}{Total} & 576 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La jerarquía tiene sentido físico: primero la seguridad (surco obstruido), después el fin de surco, después las correcciones por proximidad (la hilera está a punto de tocarse) y al final las correcciones por visión, que son más finas. La velocidad reducida (A7) se activa en las maniobras y siempre que haya al menos una fuente que sugiera el fin de surco.
+
+\subsection{Generación de la tabla y red neuronal}
+
+Las reglas se programaron como una función, y la tabla se generó recorriendo todas las combinaciones y descartando las imposibles:
+
+\begin{lstlisting}
+def logica_navegacion(VI, VD, PI, PD, AI, AD, FV, FD, FG, DG):
+    E = FV + FD + FG
+    if PI == 1 and PD == 1:                              # surco obstruido
+        return [0,0,0,0,0,1,0]
+    if (E >= 2 and AI == 1 and AD == 1) or E == 3:       # fin de surco confirmado
+        return [0,0,0,0,1,0,1] if DG == 1 else [0,0,0,1,0,0,1]
+    if PI == 1: return [0,1,0,0,0,0,1]
+    if PD == 1: return [0,0,1,0,0,0,1]
+    if VI == 1 and VD == 1: return [0,0,0,0,0,1,0]
+    lento = 1 if E >= 1 else 0
+    if VI == 1: return [0,1,0,0,0,0,lento]
+    if VD == 1: return [0,0,1,0,0,0,lento]
+    return [1,0,0,0,0,0,lento]
+
+entradas, salidas = [], []
+for c in itertools.product([0, 1], repeat=10):
+    if (c[2] and c[4]) or (c[3] and c[5]):    # estados físicamente imposibles
+        continue
+    entradas.append(list(c))
+    salidas.append(logica_navegacion(*c))
+\end{lstlisting}
+
+Con los 576 pares se entrenó una red 10--8--7: capa oculta de 8 neuronas ReLU y capa de salida de 7 neuronas sigmoides, una por acción. Tiene $10\cdot8+8=88$ parámetros en la capa oculta y $8\cdot7+7=63$ en la salida, 151 en total. Se compiló con error cuadrático medio, Adam y la métrica \texttt{binary\_accuracy}, y se entrenó 1500 épocas (unos 190 s en Colab).
+
+\subsection{Resultados}
+
+Al terminar el entrenamiento la pérdida fue $0.0025$ y la exactitud binaria $99.8$\,\%, es decir, la red reproduce prácticamente toda la tabla. Hay que leer bien esa cifra: \texttt{binary\_accuracy} cuenta salidas individuales ($576\times7=4032$ bits). Un $99.8$\,\% de bits correctos equivale a unos ocho bits equivocados, y cada uno puede ser un estado con la acción incorrecta. Contando estados completos, la misma configuración acierta alrededor del $98.6$\,\%. Cómo llegar al $100$\,\% es justamente el tema del notebook didáctico de la sección siguiente.
+
+\subsection{Conclusión}
+
+La tarea muestra el método completo para diseñar un controlador neuronal a partir del conocimiento del problema: definir variables binarias con significado físico, descartar los estados imposibles, ordenar las reglas por prioridad y generar la tabla con código, de modo que la lógica quede documentada y se pueda auditar. La fusión de evidencia ($E$) es la parte de diseño más importante: hace que el robot no gire por una sola lectura dudosa. Una red pequeña (151 parámetros) basta para aprender las 576 situaciones.
+
+\begin{tarea}{Archivos de la Tarea 5}
+\colab{Tarea\%205/control_inteligente_navegacion.ipynb}{Tarea 5/control\_inteligente\_navegacion.ipynb}\\[3pt]
+\github{Tarea\%205}{Tarea 5/README.md}
+\end{tarea}
+
+\section{Lecciones del notebook didáctico de navegación}
+
+
+El notebook \emph{Navegación a 576 estados, didáctico} parte de la plantilla del carrito y cambia una sola cosa a la vez. Sus conclusiones valen para cualquier red:
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Paso} & \textbf{Cambio} & \textbf{Estados correctos} & \textbf{Lección}\\
+\midrule
+1 & Plantilla con los datos nuevos & 98.6\,\% & El problema es aprendible\\
+2 & Medir estados, no bits & --- & \texttt{binary\_accuracy} daba 99.8\,\%: mide bits, no decisiones\\
+4 & 1500 $\to$ 6000 épocas & 100\,\% (412 s) & La fuerza bruta funciona, pero es cara\\
+5 & Tasa de aprendizaje 0.01 & 98.6\,\% & Pasos más grandes no llevan más lejos\\
+6 & 8 $\to$ 12 neuronas & 100\,\% (146 s) & Cuando falta poco, falta capacidad, no tiempo\\
+7 & Softmax + entropía cruzada & 100\,\% en 5 de 5 semillas & Usar la estructura del problema; juzgar por consistencia\\
+8 & Entrenar con 432, probar con 144 & $\approx$99\,\% en no vistos & Distinguir aprender de memorizar\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{nota}[Orden para diagnosticar una red que no converge]
+\begin{enumerate}[leftmargin=*]
+  \item ¿La métrica mide lo que importa? (estados completos, no bits).
+  \item ¿La red \emph{puede} representar la función? (capacidad: neuronas y capas).
+  \item ¿La pérdida aprovecha la estructura? (salidas una-caliente piden \texttt{softmax} y entropía cruzada).
+  \item ¿El optimizador encuentra la solución? (tasa de aprendizaje y épocas). Es lo primero que uno toca y casi nunca es lo que falla.
+\end{enumerate}
+\end{nota}
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item Una tabla de verdad es un conjunto de entrenamiento: cada estado es un patrón.
+  \item Codificación $\pm1$ con $\hardlims$ o 0/1 con \texttt{sigmoid}; con salidas mutuamente excluyentes, \texttt{softmax}.
+  \item Verificar estado por estado. Un 99.8\,\% de bits puede esconder ocho maniobras equivocadas.
+  \item Generar la tabla con código cuando crece: así la lógica queda documentada y auditable.
+\end{itemize}
+\end{ideas}
+
+\begin{codigo}
+\colab{Codigos_de_clase/Clase09_Carrito_4_ruedas.ipynb}{Clase09\_Carrito\_4\_ruedas.ipynb}\\[3pt]
+\colab{Codigos_de_clase/Clase09_Carrito_4_ruedas_sigmoide.ipynb}{Clase09\_Carrito\_4\_ruedas\_sigmoide.ipynb}\\[3pt]
+\colab{Codigos_de_clase/Clase09_Navegacion_576_estados_didactico.ipynb}{Clase09\_Navegacion\_576\_estados\_didactico.ipynb}
+\end{codigo}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Escribir a mano tablas de cientos de filas: es imposible revisarlas. Generarlas con una función que implemente las reglas.
+  \item Incluir combinaciones físicamente imposibles (VI y VD a la vez) sin decidir qué debe hacer el robot con ellas.
+  \item Reportar \texttt{binary\_accuracy} como desempeño del controlador.
+  \item Elegir una configuración por una sola corrida afortunada: repetir con varias semillas.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item En la línea de botellas, ¿por qué E7 y E8 no se pueden resolver con una regla por actuador independiente de los demás sensores?
+  \item ¿Cuántos parámetros tiene una red 10--12--7?
+  \item ¿Qué ventaja tiene \texttt{softmax} sobre siete sigmoides para A1--A6?
+  \item ¿Cómo comprobarías que la red de navegación aprendió las reglas y no solo memorizó la tabla?
+\end{enumerate}
+\end{repaso}

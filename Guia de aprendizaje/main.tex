@@ -1,0 +1,204 @@
+% =====================================================================
+%  Bitácora de Algoritmos de Aprendizaje Profundo
+%  Guía de aprendizaje del curso (agosto-diciembre de 2026)
+%  Compilar con pdflatex (dos veces, para el índice):
+%      pdflatex main.tex && pdflatex main.tex
+% =====================================================================
+\documentclass[11pt,letterpaper,oneside]{book}
+
+% ---------- Idioma y fuentes ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla,es-ucroman]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ---------- Página ----------
+\usepackage[top=2.5cm,bottom=2.5cm,left=2.6cm,right=2.6cm,headheight=14pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{setspace}
+\setstretch{1.08}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+% ---------- Matemáticas, tablas y figuras ----------
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,tabularx,multirow,array,longtable,calc}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% ---------- Dibujo ----------
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,shapes.misc,fit,backgrounds,matrix,decorations.pathreplacing,patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[european,straightvoltages]{circuitikz}
+\usepackage[most]{tcolorbox}
+
+% ---------- Código ----------
+\usepackage{listings}
+
+% ---------- Enlaces ----------
+\usepackage[hidelinks,unicode,bookmarksnumbered]{hyperref}
+\usepackage{bookmark}
+
+% =====================================================================
+%  Colores
+% =====================================================================
+\definecolor{verdeuach}{HTML}{1E5B3A}
+\definecolor{verdeclaro}{HTML}{E7F1EA}
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{azulclaro}{HTML}{E8F0F8}
+\definecolor{rojo}{HTML}{A23B2A}
+\definecolor{rojoclaro}{HTML}{FBECE8}
+\definecolor{ambar}{HTML}{B7791F}
+\definecolor{ambarclaro}{HTML}{FDF5E6}
+\definecolor{gris}{HTML}{555555}
+\definecolor{grisclaro}{HTML}{F4F4F4}
+\definecolor{colab}{HTML}{E8710A}
+
+% =====================================================================
+%  Títulos y encabezados
+% =====================================================================
+\titleformat{\chapter}[display]
+  {\normalfont\sffamily\color{verdeuach}}
+  {\large\bfseries\MakeUppercase{\chaptertitlename}\ \thechapter}
+  {4pt}
+  {\Huge\bfseries}
+  [\vspace{2pt}{\color{verdeuach}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\normalfont\sffamily\Large\bfseries\color{azul}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\sffamily\large\bfseries\color{azul}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\sffamily\normalsize\bfseries}{}{0em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{gris}\nouppercase{\leftmark}}
+
+\fancyfoot[C]{\small\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\sffamily\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\setcounter{secnumdepth}{2}
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\l@chapter}{\setlength\@tempdima{1.5em}}{\setlength\@tempdima{2.1em}}{}{}
+\patchcmd{\l@section}{2.3em}{2.8em}{}{}
+\renewcommand{\@pnumwidth}{2.2em}
+\makeatother
+\setcounter{tocdepth}{1}
+
+% =====================================================================
+%  Cajas
+% =====================================================================
+\tcbset{
+  guia/.style={enhanced,breakable,boxrule=0.6pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,
+    fonttitle=\sffamily\bfseries\small,before skip=10pt,after skip=10pt}
+}
+\newtcolorbox{ideas}{guia,colback=azulclaro,colframe=azul,title={Ideas clave}}
+\newtcolorbox{errores}{guia,colback=rojoclaro,colframe=rojo,title={Errores comunes}}
+\newtcolorbox{repaso}{guia,colback=verdeclaro,colframe=verdeuach,title={Para repasar}}
+\newtcolorbox{nota}[1][Nota]{guia,colback=ambarclaro,colframe=ambar,title={#1}}
+\newtcolorbox{codigo}[1][Código de la clase]{guia,colback=grisclaro,colframe=gris,title={#1}}
+\newtcolorbox{tarea}[1]{guia,colback=verdeclaro,colframe=verdeuach,title={#1}}
+\newtcolorbox{ejemplo}[1][Ejemplo resuelto]{guia,colback=white,colframe=azul,title={#1}}
+
+% Línea con las clases que cubre un capítulo
+\newcommand{\clases}[1]{%
+  \begin{tcolorbox}[enhanced,colback=verdeuach,colframe=verdeuach,arc=2pt,boxrule=0pt,
+     left=8pt,right=8pt,top=4pt,bottom=4pt,before skip=0pt,after skip=12pt]
+  \color{white}\sffamily\small #1
+  \end{tcolorbox}}
+
+% =====================================================================
+%  Enlaces al repositorio y a Google Colab
+% =====================================================================
+\newcommand{\repourl}{https://github.com/DrLermar/algoritmos-aprendizaje-profundo}
+\newcommand{\colaburl}{https://colab.research.google.com/github/DrLermar/algoritmos-aprendizaje-profundo/blob/main}
+% Botón de Colab: \colab{ruta codificada del notebook}{texto}
+\newcommand{\colabbtn}{\tikz[baseline=(b.base)]\node[fill=colab,text=white,rounded corners=2pt,
+   inner xsep=4pt,inner ysep=2pt,font=\sffamily\scriptsize\bfseries](b){$\blacktriangleright$\ Abrir en Colab};}
+\newcommand{\colab}[2]{\href{\colaburl/#1}{\colabbtn}\ \ \texttt{\small #2}}
+% Enlace a una carpeta o archivo del repositorio
+\newcommand{\ghbtn}{\tikz[baseline=(b.base)]\node[fill=gris,text=white,rounded corners=2pt,
+   inner xsep=4pt,inner ysep=2pt,font=\sffamily\scriptsize\bfseries](b){GitHub};}
+\newcommand{\github}[2]{\href{\repourl/tree/main/#1}{\ghbtn}\ \ \texttt{\small #2}}
+
+% =====================================================================
+%  Listados de código
+% =====================================================================
+\lstdefinestyle{py}{
+  language=Python,basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{azul}\bfseries,commentstyle=\color{verdeuach}\itshape,
+  stringstyle=\color{rojo},showstringspaces=false,
+  backgroundcolor=\color{grisclaro},frame=single,rulecolor=\color{gris!40},
+  framesep=4pt,xleftmargin=6pt,xrightmargin=6pt,breaklines=true,columns=fullflexible,
+  aboveskip=8pt,belowskip=8pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1
+           {→}{{$\rightarrow$}}1
+}
+\lstdefinestyle{mat}{style=py,language=Matlab}
+\lstset{style=py}
+
+% Utilidades
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\pesos}{\mathbf{w}}
+\DeclareMathOperator{\hardlim}{hardlim}
+\DeclareMathOperator{\hardlims}{hardlims}
+\DeclareMathOperator{\ReLU}{ReLU}
+\DeclareMathOperator{\softmax}{softmax}
+
+\hypersetup{
+  pdftitle={Bitácora de Algoritmos de Aprendizaje Profundo},
+  pdfauthor={David Lerma-Ramírez},
+  pdfsubject={Guía de aprendizaje del curso Algoritmos de Aprendizaje Profundo},
+  pdfkeywords={aprendizaje profundo, redes neuronales, CNN, lógica difusa, agricultura de precisión}
+}
+
+% =====================================================================
+\begin{document}
+% =====================================================================
+
+\frontmatter
+\input{capitulos/00_portada}
+\tableofcontents
+\input{capitulos/00_como_usar}
+
+\mainmatter
+\part{Fundamentos}
+\input{capitulos/01_introduccion}
+\input{capitulos/02_perceptron}
+\input{capitulos/03_aprendizaje_supervisado}
+\input{capitulos/04_perceptron_multicapa}
+
+\part{Redes neuronales en hardware y control inteligente}
+\input{capitulos/05_hardware}
+\input{capitulos/06_controladores_neuronales}
+\input{capitulos/07_logica_difusa}
+\input{capitulos/08_invernadero}
+
+\part{Visión por computadora y redes convolucionales}
+\input{capitulos/09_imagen_digital}
+\input{capitulos/10_cnn}
+\input{capitulos/11_regularizacion_optimizadores}
+\input{capitulos/12_transferencia}
+\input{capitulos/13_arquitecturas}
+
+\part{Investigación}
+\input{capitulos/14_experimentos_articulo}
+\input{capitulos/15_trabajo_final}
+
+\appendix
+\input{capitulos/A_apendices}
+
+\backmatter
+\input{capitulos/referencias}
+
+\end{document}

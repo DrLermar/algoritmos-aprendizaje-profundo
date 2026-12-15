@@ -1,0 +1,50 @@
+% ---------------------------------------------------------------------
+%  Portada
+%  Para agregar los logos, coloque logo_uach.png y logo_iauia.png en
+%  figuras/ y quite el comentario de las dos líneas \node de abajo.
+% ---------------------------------------------------------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[verdeuach] (current page.north west) rectangle ([yshift=-5.2cm]current page.north east);
+  \fill[ambar] ([yshift=-5.2cm]current page.north west) rectangle ([yshift=-5.45cm]current page.north east);
+  \fill[verdeuach] (current page.south west) rectangle ([yshift=1.4cm]current page.south east);
+  \node[anchor=east,text=white,font=\sffamily\small] at ([xshift=-2.6cm,yshift=0.7cm]current page.south east) {Chapingo, Texcoco, Estado de México \textperiodcentered\ diciembre de 2026};
+  % Logos (opcional): quite el % de las dos líneas siguientes
+  \node[anchor=west] at ([xshift=1.2cm,yshift=-2.6cm]current page.north west) {\includegraphics[height=2.4cm]{figuras/logo_uach.png}};
+  \node[anchor=east] at ([xshift=-1.2cm,yshift=-2.6cm]current page.north east) {\includegraphics[height=2.4cm]{figuras/logo_iauia.png}};
+  % Red neuronal decorativa
+  \begin{scope}[shift={([xshift=-5.2cm,yshift=-15.2cm]current page.north east)},opacity=0.18]
+    \foreach \i in {0,...,3} \node[circle,fill=verdeuach,minimum size=7mm] (a\i) at (0,-1.3*\i) {};
+    \foreach \i in {0,...,4} \node[circle,fill=azul,minimum size=7mm] (b\i) at (2.2,0.65-1.3*\i) {};
+    \foreach \i in {0,...,2} \node[circle,fill=ambar,minimum size=7mm] (c\i) at (4.4,-0.65-1.3*\i) {};
+    \foreach \i in {0,...,3} \foreach \j in {0,...,4} \draw[gris,line width=0.6pt] (a\i)--(b\j);
+    \foreach \i in {0,...,4} \foreach \j in {0,...,2} \draw[gris,line width=0.6pt] (b\i)--(c\j);
+  \end{scope}
+\end{tikzpicture}
+
+\vspace*{-1.3cm}
+\begin{center}
+\color{white}\sffamily
+{\LARGE\bfseries Universidad Autónoma Chapingo}\\[6pt]
+{\large Posgrado en Ingeniería Agrícola y Uso Integral del Agua}\\[4pt]
+{\normalsize Algoritmos de Aprendizaje Profundo}
+\end{center}
+
+\vspace{4.2cm}
+{\sffamily\color{verdeuach}
+{\fontsize{34}{40}\selectfont\bfseries Bitácora de\\[4pt] Algoritmos de\\[4pt] Aprendizaje Profundo}\\[16pt]
+{\Large\color{gris} Guía de aprendizaje del curso}\\[4pt]
+{\large\color{gris} Clases, tareas y códigos de agosto a noviembre de 2026}
+}
+
+\vfill
+{\sffamily\large
+\begin{tabular}{@{}ll@{}}
+\textbf{\color{verdeuach}Alumno:}   & David Lerma-Ramírez \\[4pt]
+\textbf{\color{verdeuach}Profesor:} & Dr. Juan Carlos Olguín Rojas \\[4pt]
+\textbf{\color{verdeuach}Periodo:}  & Agosto--diciembre de 2026 \\[4pt]
+\textbf{\color{verdeuach}Repositorio:} & \href{https://github.com/DrLermar/algoritmos-aprendizaje-profundo}{\texttt{\small github.com/DrLermar/algoritmos-aprendizaje-profundo}}
+\end{tabular}}
+
+\end{titlepage}

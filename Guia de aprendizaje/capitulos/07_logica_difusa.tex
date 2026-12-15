@@ -1,0 +1,829 @@
+\chapter{Lógica difusa y control difuso}\label{cap:difusa}
+
+\clases{Clase 10 · 24 de septiembre de 2026 · Lógica difusa\\
+Clase 11 · 28 de septiembre de 2026 · Controladores difusos con MATLAB, Simulink, Arduino y Python\\
+Clase 16 · 19 de octubre de 2026 · Control difuso con Arduino y MATLAB}
+
+\section{Por qué una lógica ``difusa''}
+
+La lógica difusa, propuesta por Lotfi A. Zadeh en 1965, extiende la lógica booleana para que una afirmación pueda ser \emph{parcialmente} verdadera, más parecido a como razona una persona. En un conjunto clásico (\emph{crisp}), un elemento pertenece o no pertenece. Si el conjunto de personas altas es $A=\{x \mid x>1.8\text{ m}\}$, alguien que mide 1.799999 m es ``bajo'', lo cual no tiene sentido práctico. En un conjunto difuso, esa persona pertenece al conjunto ``alto'' con un grado cercano a 1.
+
+La lógica difusa usa valores de verdad en el intervalo $[0,1]$ (por ejemplo 0, 0.1, 0.2, \dots, 0.9, 1). Como incluye el 0 y el 1, es una extensión de la lógica exacta, no una sustituta.
+
+A diferencia de una red neuronal, un sistema difuso \textbf{no aprende de datos}: su conocimiento se escribe en reglas lingüísticas a partir de la experiencia de un experto. Por eso es útil cuando se sabe \emph{cómo} controlar algo (``si hace mucho calor y es de día, abre las persianas'') pero no hay datos para entrenar.
+
+\section{Conceptos fundamentales}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Universo de discurso}: el rango de valores que puede tomar una variable (temperatura de 0 a 50~$^\circ$C).
+  \item \textbf{Valor \emph{crisp}}: un número concreto de la variable (24~$^\circ$C).
+  \item \textbf{Variable lingüística}: una variable descrita con palabras. ``Edad'' con los conjuntos \emph{joven}, \emph{adulto} y \emph{anciano}.
+  \item \textbf{Función de pertenencia} $\mu_A(x)$: el grado, entre 0 y 1, con que $x$ pertenece al conjunto $A$. Las funciones vecinas se traslapan.
+\end{itemize}
+
+\subsection{Funciones de pertenencia}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Tipo} & \textbf{Definición}\\
+\midrule
+Triangular & $\mu(x;a,b,c)=\max\!\left(\min\!\left(\dfrac{x-a}{b-a},\,\dfrac{c-x}{c-b}\right),0\right)$\\
+Trapezoidal & $\mu(x;a,b,c,d)=\max\!\left(\min\!\left(\dfrac{x-a}{b-a},\,1,\,\dfrac{d-x}{d-c}\right),0\right)$\\
+Gaussiana & $\mu(x;c,\sigma)=\exp\!\left[-\dfrac12\left(\dfrac{x-c}{\sigma}\right)^2\right]$\\
+Singleton & $\mu(x;a)=1$ si $x=a$; 0 en otro caso (como una delta de Dirac)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+\begin{axis}[width=5.2cm,height=3.6cm,xmin=0,xmax=100,ymin=0,ymax=1.15,axis lines=left,xtick={0,20,40,60,80,100},ytick={0,1},title={Trapezoidal $(10,20,60,95)$}]
+\addplot[azul,thick] coordinates {(0,0)(10,0)(20,1)(60,1)(95,0)(100,0)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}[font=\scriptsize]
+\begin{axis}[width=5.2cm,height=3.6cm,xmin=0,xmax=100,ymin=0,ymax=1.15,axis lines=left,xtick={0,20,40,60,80,100},ytick={0,1},title={Triangular $(20,60,80)$}]
+\addplot[verdeuach,thick] coordinates {(0,0)(20,0)(60,1)(80,0)(100,0)};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}[font=\scriptsize]
+\begin{axis}[width=5.2cm,height=3.6cm,xmin=-1,xmax=7,ymin=0,ymax=1.15,axis lines=left,xtick={0,1,...,7},ytick={0,1},title={Gaussiana $(c=3,\sigma=1)$}]
+\addplot[rojo,thick,domain=-1:7,samples=80]{exp(-0.5*(x-3)^2)};
+\end{axis}
+\end{tikzpicture}
+
+\vspace{4pt}
+\begin{tikzpicture}[font=\scriptsize]
+\begin{axis}[width=9cm,height=3.8cm,xmin=0,xmax=100,ymin=0,ymax=1.2,axis lines=left,xtick={0,25,50,75,100},ytick={0,0.5,1},xlabel={edad $x$},ylabel={$\mu(x)$},title={Variable lingüística ``edad''}]
+\addplot[azul,thick] coordinates {(0,1)(25,1)(45,0)};
+\addplot[verdeuach,thick] coordinates {(30,0)(50,1)(70,0)};
+\addplot[rojo,thick] coordinates {(55,0)(75,1)(100,1)};
+\node[azul] at (axis cs:12,1.1) {joven};
+\node[verdeuach] at (axis cs:50,1.1) {adulto};
+\node[rojo] at (axis cs:85,1.1) {anciano};
+\end{axis}
+\end{tikzpicture}
+\caption{Funciones de pertenencia de los ejemplos de clase y una variable lingüística con tres conjuntos traslapados.}
+\label{fig:mf}
+\end{figure}
+
+\subsection{Operaciones con conjuntos difusos}
+
+Los operadores lógicos se generalizan así:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Operador} & \textbf{Difuso} & \textbf{Nombre}\\
+\midrule
+AND ($A\cap B$) & $\mu_{A\cap B}(x)=\min(\mu_A(x),\mu_B(x))$ & norma T\\
+OR ($A\cup B$)  & $\mu_{A\cup B}(x)=\max(\mu_A(x),\mu_B(x))$ & norma S (conorma T)\\
+NOT ($\bar A$) & $\mu_{\bar A}(x)=1-\mu_A(x)$ & complemento\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Con valores 0 y 1 dan los mismos resultados que la lógica booleana. Se conservan las propiedades conmutativa, asociativa y distributiva, y con el conjunto vacío y el universo: $A\cup\varnothing=A$, $A\cap\varnothing=\varnothing$, $A\cup X=X$, $A\cap X=A$.
+
+\section{Reglas e inferencia}
+
+Una regla difusa tiene la forma \textbf{SI $x$ es $A$ ENTONCES $y$ es $B$}. La parte ``SI'' es el \emph{antecedente} o premisa; la parte ``ENTONCES'', el \emph{consecuente} o conclusión. Ejemplo de clase: \emph{si la carretera está mojada, entonces manejar es peligroso}. Los antecedentes se combinan con AND y OR: \emph{si la temperatura es caliente Y es de día, entonces el ventilador está encendido}.
+
+\subsection{El método de Mamdani paso a paso}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Fusificación.} Cada entrada \emph{crisp} se convierte en grados de pertenencia a cada conjunto. Por ejemplo, 21~$^\circ$C puede ser \emph{normal} con 0.4 y \emph{caliente} con 0.37.
+  \item \textbf{Evaluación del antecedente.} Se combinan los grados con la norma T (mínimo) o S (máximo). El resultado es la \emph{fuerza de disparo} de la regla.
+  \item \textbf{Implicación.} El conjunto de salida de cada regla se recorta a la altura de su fuerza de disparo (mínimo).
+  \item \textbf{Agregación.} Se unen las salidas recortadas de todas las reglas (máximo).
+  \item \textbf{Defusificación.} El conjunto agregado se convierte en un número, normalmente con el \textbf{centroide}.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,x=0.5cm,y=1.1cm]
+  % Regla 1
+  \node[anchor=east,font=\sffamily\scriptsize] at (-0.6,0.5) {Regla 1};
+  \draw[->] (0,0)--(5,0); \draw (0.5,0)--(2,1)--(3.5,0); \draw[azul,dashed] (2.8,0)--(2.8,1);
+  \fill[azul] (2.8,0.47) circle (1.5pt);
+  \draw[->] (6,0)--(11,0); \draw (6.5,0)--(8,1)--(9.5,0); \draw[azul,dashed] (7.4,0)--(7.4,1);
+  \fill[azul] (7.4,0.6) circle (1.5pt);
+  \draw[->] (12.5,0)--(18,0); \draw[gris] (13,0)--(14.5,1)--(16,0);
+  \fill[azulclaro,draw=azul] (13,0)--(13.7,0.47)--(15.3,0.47)--(16,0)--cycle;
+  \node at (2.5,-0.35) {$x$ es $A_1$}; \node at (8.5,-0.35) {$y$ es $B_1$}; \node at (15.2,-0.35) {$z$ es $C_1$};
+  \node at (11.75,0.5) {$\xrightarrow{\min}$};
+  % Regla 2
+  \begin{scope}[yshift=-1.9cm]
+  \node[anchor=east,font=\sffamily\scriptsize] at (-0.6,0.5) {Regla 2};
+  \draw[->] (0,0)--(5,0); \draw (2,0)--(3.5,1)--(5,0); \draw[azul,dashed] (2.8,0)--(2.8,1);
+  \fill[azul] (2.8,0.53) circle (1.5pt);
+  \draw[->] (6,0)--(11,0); \draw (7,0)--(9,1)--(11,0); \draw[azul,dashed] (7.4,0)--(7.4,1);
+  \fill[azul] (7.4,0.2) circle (1.5pt);
+  \draw[->] (12.5,0)--(18,0); \draw[gris] (14.5,0)--(16,1)--(17.5,0);
+  \fill[azulclaro,draw=azul] (14.5,0)--(14.8,0.2)--(17.2,0.2)--(17.5,0)--cycle;
+  \node at (2.5,-0.35) {$x$ es $A_2$}; \node at (8.5,-0.35) {$y$ es $B_2$}; \node at (15.2,-0.35) {$z$ es $C_2$};
+  \node at (11.75,0.5) {$\xrightarrow{\min}$};
+  \end{scope}
+  % Agregación
+  \begin{scope}[xshift=10.6cm,yshift=-0.95cm]
+  \draw[->] (0,0)--(6,0);
+  \fill[verdeclaro,draw=verdeuach,thick] (0.5,0)--(1.2,0.47)--(2.8,0.47)--(3.27,0.2)--(4.7,0.2)--(5,0)--cycle;
+  \draw[rojo,thick] (2.55,-0.08)--(2.55,0.6) node[above]{$z^*$};
+  \node at (3,-0.35) {agregación (máx.) y centroide};
+  \end{scope}
+  \draw[->,thick,gris] (18.3,-0.3)--(19.6,-0.6);
+  \draw[->,thick,gris] (18.3,-1.6)--(19.6,-1.3);
+\end{tikzpicture}
+\caption{Inferencia de Mamdani con dos reglas. Cada regla recorta su conjunto de salida al mínimo de sus antecedentes; las salidas se unen con el máximo y el centroide da el valor final $z^*$.}
+\label{fig:mamdani}
+\end{figure}
+
+\subsection{Defusificación por centroide}
+
+Para un conjunto agregado $f(x)$:
+\[
+\text{Centroide} = \frac{\int f(x)\,x\,dx}{\int f(x)\,dx}
+\qquad\text{y, en forma discreta,}\qquad
+\text{Centroide}=\frac{\sum_i f(x_i)\,x_i}{\sum_i f(x_i)} .
+\]
+En el ejemplo de clase, la salida agregada vale $0.5$ en $[0,4.1]$, $x/10$ en $[4.1,6.1]$ y $0.8$ en $[6.1,10]$:
+\[
+C_g=\frac{\int_0^{4.1}0.5x\,dx+\int_{4.1}^{6.1}\frac{x}{10}x\,dx+\int_{6.1}^{10}0.8x\,dx}{\int_0^{4.1}0.5\,dx+\int_{4.1}^{6.1}\frac{x}{10}\,dx+\int_{6.1}^{10}0.8\,dx}
+=\frac{4.20+5.27+25.12}{2.05+1.02+3.12}=\frac{34.59}{6.19}\approx 5.59 .
+\]
+
+\subsection{Mamdani y Sugeno}
+
+En el método de \textbf{Sugeno} (Takagi--Sugeno--Kang) el consecuente de cada regla no es un conjunto difuso sino una constante (o una función lineal de las entradas), y la salida es el promedio ponderado por las fuerzas de disparo: $z^*=\sum_r w_r z_r / \sum_r w_r$. No hay que discretizar ni integrar la salida, así que requiere mucha menos memoria y cómputo. Esta diferencia fue decisiva en la Tarea 6 (sección~\ref{sec:tarea6}).
+
+\section{Controladores difusos}
+
+Un controlador difuso ocupa el lugar del controlador en un lazo cerrado (Figura~\ref{fig:lazo}). Un controlador Mamdani típico usa el error $e(k)=w(k)-y(k)$ (referencia menos salida) y su cambio $\Delta e(k)=e(k)-e(k-1)$ para calcular la acción $u(k)=F(e(k),\Delta e(k))$ o su cambio $\Delta u(k)$. Si $e(k)>0$, la salida está por debajo de la referencia; si $\Delta e(k)>0$, el error está creciendo. Las reglas vistas en clase fueron:
+
+\begin{enumerate}[leftmargin=*]
+  \item Si $e$ es positivo y $\Delta e$ es aproximadamente cero, entonces $\Delta u$ es positivo.
+  \item Si $e$ es negativo y $\Delta e$ es aproximadamente cero, entonces $\Delta u$ es negativo.
+  \item Si $e$ es aproximadamente cero y $\Delta e$ es aproximadamente cero, entonces $\Delta u$ es aproximadamente cero.
+  \item Si $e$ es aproximadamente cero y $\Delta e$ es positivo, entonces $\Delta u$ es positivo.
+  \item Si $e$ es aproximadamente cero y $\Delta e$ es negativo, entonces $\Delta u$ es negativo.
+\end{enumerate}
+
+con tres conjuntos triangulares (negativo, cero, positivo) en $[-1,1]$ para $e$, $\Delta e$ y $\Delta u$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+  b/.style={draw,fill=azulclaro,minimum width=1.6cm,minimum height=0.8cm}]
+  \node (w) at (0,0) {$w$};
+  \node[circle,draw,inner sep=2pt] (s) at (1.2,0) {};
+  \node[b] (c) at (3.4,0) {C (difuso)};
+  \node[b] (p) at (6.4,0) {S (planta)};
+  \node (y) at (8.6,0) {$y$};
+  \draw[->] (w)--(s); \draw[->] (s)--node[above]{$e$}(c); \draw[->] (c)--node[above]{$u$}(p); \draw[->] (p)--(y);
+  \draw[->] (7.7,0)--(7.7,-1)--(1.2,-1)--node[left,font=\scriptsize]{$-$}(s);
+\end{tikzpicture}
+\caption{Lazo de control con un controlador difuso.}
+\label{fig:lazo}
+\end{figure}
+
+\subsection{Control de potencia en corriente alterna}
+
+El ejemplo de implementación de las clases 10, 11 y 16 fue regular la intensidad de un foco conectado a la red de corriente alterna. Un TRIAC (BT136) controla la potencia que llega al foco, y el ángulo de disparo depende de una red de tres resistencias (39, 68 y 100 k$\Omega$) en serie. Tres optoacopladores, manejados por el Arduino, puentean cada resistencia; las ocho combinaciones dan ocho resistencias equivalentes y, por lo tanto, ocho niveles de brillo:
+
+\begin{center}
+\small
+\begin{tabular}{@{}ccc|c@{\hspace{2.5em}}ccc|c@{}}
+\toprule
+39 k & 68 k & 100 k & Total & 39 k & 68 k & 100 k & Total\\
+\midrule
+0&0&0& 207 k$\Omega$ & 1&0&0& 168 k$\Omega$\\
+0&0&1& 107 k$\Omega$ & 1&0&1& 68 k$\Omega$\\
+0&1&0& 139 k$\Omega$ & 1&1&0& 100 k$\Omega$\\
+0&1&1& 39 k$\Omega$  & 1&1&1& 0 k$\Omega$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+(Un 1 indica que el optoacoplador puentea esa resistencia.) El sistema difuso, diseñado en el \emph{Fuzzy Logic Designer} de MATLAB, recibe la temperatura o la luz medida y entrega las tres salidas \texttt{Optoacoplador\_1..3}. En Simulink el modelo de la clase 16 lee la entrada analógica del pin A0, la escala con una ganancia, la pasa por el bloque \emph{Fuzzy Logic Controller} y escribe las tres salidas digitales en los pines 9, 10 y 11.
+
+\subsection{Afinación de un controlador difuso}
+
+Afinar (\emph{tuning}) un sistema difuso es un problema de optimización: se busca la configuración que minimiza una función de costo que compara la respuesta del sistema con la deseada. Se pueden modificar el número, la forma y los parámetros de las funciones de pertenencia, las reglas y el método de defusificación, pero las combinaciones crecen exponencialmente. Por eso se usan algoritmos de búsqueda como los \textbf{algoritmos genéticos} y la \textbf{búsqueda de patrones} (\emph{pattern search}), y se reduce el espacio de soluciones con \textbf{árboles difusos} (\emph{fuzzy trees}): un sistema de tres entradas se divide, por ejemplo, en uno de una entrada y otro de dos.
+
+\section{Tarea 6: lámpara inteligente con MATLAB, Simulink y Arduino}\label{sec:tarea6}
+
+\subsection{Planteamiento}
+
+El objetivo de la Tarea 6 fue diseñar un controlador difuso en MATLAB/Simulink que usara al menos dos sensores para mover un actuador en un Arduino, y validarlo con pruebas experimentales. Se eligió una \textbf{lámpara de pasillo inteligente}: un LED ajusta su brillo según la luz ambiente (medida con una fotorresistencia LDR) y la distancia a una persona (sensor ultrasónico HC-SR04). El comportamiento deseado es:
+\begin{itemize}[leftmargin=*]
+  \item si está oscuro y hay alguien cerca, el LED brilla con intensidad alta;
+  \item si hay suficiente luz ambiente, el LED se queda bajo o apagado;
+  \item si no hay nadie cerca, el LED queda apagado o muy tenue para ahorrar energía.
+\end{itemize}
+El controlador se diseñó primero como un sistema Mamdani. Como el código generado no cabía en la memoria del Arduino Uno, la versión que corre en la placa es su equivalente Sugeno.
+
+\subsection{Materiales y conexiones}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l c >{\raggedright\arraybackslash}X@{}}
+\toprule
+Componente & Cant. & Función\\
+\midrule
+Arduino Uno (genérico, chip CH340) & 1 & Adquisición de datos y ejecución del controlador\\
+Fotorresistencia (LDR) + resistencia de 10 k$\Omega$ & 1 & Sensor de luz (divisor de voltaje)\\
+Sensor ultrasónico HC-SR04 & 1 & Sensor de distancia\\
+LED + resistencia de 220 $\Omega$ & 1 & Actuador, brillo por PWM\\
+MATLAB R2025a & -- & Fuzzy Logic Toolbox, Simulink y los paquetes de soporte para Arduino de MATLAB y de Simulink\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Componente & Conexión\\
+\midrule
+LDR & Un extremo a 5 V; el otro a A0 y, desde ese punto, 10 k$\Omega$ a GND. A más luz, más voltaje en A0\\
+HC-SR04 & VCC a 5 V, GND a GND, Trig a D7, Echo a D8 (trabaja a 5 V, como el Uno)\\
+LED & Ánodo a D6 (PWM); cátodo a 220 $\Omega$ y a GND\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\textwidth]{figuras/t6_circuito.png}
+\caption{Diagrama de conexiones de la lámpara inteligente.}
+\end{figure}
+
+\subsection{Integración de Arduino con MATLAB y Simulink}
+
+Se instalaron los paquetes de soporte, se configuró la placa con \texttt{arduinosetup} (USB, Uno, puerto COM y la biblioteca \emph{Ultrasonic}) y se probó la comunicación primero desde MATLAB con el objeto \texttt{arduino} y luego desde Simulink, haciendo parpadear el LED del pin 13. Hubo dos problemas que vale la pena recordar:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Conflicto con un paquete antiguo.} \texttt{arduino(...)} respondía \emph{``Too many input arguments''}. Con \texttt{which arduino -all} se vio que una versión \emph{legacy} del paquete tenía prioridad sobre la oficial. Se quitó del \emph{path}, se desinstaló el complemento \emph{Legacy MATLAB and Simulink Support for Arduino} y se movió su carpeta fuera de \texttt{Documents\textbackslash MATLAB}.
+  \item \textbf{Modo de ejecución.} En modo \emph{Connected IO} el bloque \emph{Ultrasonic Sensor} siempre entregaba 0. Se cambió a \emph{External mode} (\emph{Monitor \& Tune}): el modelo se compila y corre dentro del Arduino, y Simulink recibe los datos en tiempo real.
+\end{itemize}
+
+\subsection{Caracterización de los sensores}
+
+La lectura de A0 (0--1023) se convierte a porcentaje de luz con una ganancia de $100/1023$. Se midió:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Condición & Luz medida (\%)\\
+\midrule
+LDR tapada con el dedo & 20--35\\
+Luz normal del cuarto & $\approx 69$\\
+Lámpara del celular sobre la LDR & 80--88\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+El bloque \emph{Ultrasonic Sensor} entrega la distancia en metros. Cuando no hay objeto en rango o el eco no regresa entrega valores inválidos (0 o $\approx$22 m), y el controlador interpretaba que una persona aparecía y desaparecía sin parar. Por eso se agregó un bloque \emph{MATLAB Function} que acondiciona la señal: convierte a centímetros, acepta solo lecturas entre 2 y 200 cm, conserva la última lectura válida y, tras más de 5 lecturas inválidas seguidas (0.5 s con muestreo de 0.1 s), concluye que no hay nadie y entrega 200 cm.
+
+\begin{lstlisting}[style=mat]
+function d_cm = limpiar_distancia(d_m)
+persistent ultima fallas
+if isempty(ultima)
+    ultima = 200;
+    fallas = 0;
+end
+d = d_m * 100;
+if d >= 2 && d <= 200
+    ultima = d;          % lectura válida
+    fallas = 0;
+else
+    fallas = fallas + 1;
+    if fallas > 5        % 0.5 s sin lecturas válidas = no hay nadie
+        ultima = 200;
+    end
+end
+d_cm = ultima;
+end
+\end{lstlisting}
+
+Las variables \texttt{persistent} conservan su valor entre una ejecución del bloque y la siguiente; con ellas se recuerda la última distancia válida y se cuentan las fallas consecutivas.
+
+\subsection{Diseño del controlador difuso}
+
+Los rangos y las funciones de pertenencia se definieron a partir de las mediciones anteriores (Figura~\ref{fig:t6-mf}).
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll|lll@{}}
+\toprule
+\multicolumn{3}{c|}{\textbf{Luz} (0--100 \%)} & \multicolumn{3}{c}{\textbf{Distancia} (0--200 cm)}\\
+\midrule
+Oscura & trapmf & [0 0 30 45] & Cerca & trapmf & [0 0 20 50]\\
+Media & trimf & [35 55 75] & Media & trimf & [30 75 120]\\
+Brillante & trapmf & [65 80 100 100] & Lejos & trapmf & [90 150 200 200]\\
+\midrule
+\multicolumn{6}{c}{\textbf{Brillo PWM} (0--255), diseño Mamdani}\\
+\midrule
+Apagado & trapmf & [0 0 10 50] & Medio & trimf & [90 140 190]\\
+Bajo & trimf & [20 70 120] & Alto & trapmf & [160 210 255 255]\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\pgfplotsset{mfst/.style={width=5.7cm,height=3.6cm,ymin=0,ymax=1.15,ytick={0,1},
+  tick label style={font=\tiny},label style={font=\scriptsize},legend style={font=\tiny,draw=none,fill=none},
+  every axis plot/.append style={thick}}}
+\begin{axis}[mfst,xmin=0,xmax=100,xlabel={Luz (\%)},name=a1]
+  \addplot[azul] coordinates {(0,1)(30,1)(45,0)(100,0)};
+  \addplot[verdeuach] coordinates {(0,0)(35,0)(55,1)(75,0)(100,0)};
+  \addplot[rojo] coordinates {(0,0)(65,0)(80,1)(100,1)};
+  \node[font=\tiny,azul] at (axis cs:15,1.08){Oscura};
+  \node[font=\tiny,verdeuach] at (axis cs:55,1.08){Media};
+  \node[font=\tiny,rojo] at (axis cs:90,1.08){Brillante};
+\end{axis}
+\begin{axis}[mfst,xmin=0,xmax=200,xlabel={Distancia (cm)},at={(a1.east)},anchor=west,xshift=0.5cm,name=a2]
+  \addplot[azul] coordinates {(0,1)(20,1)(50,0)(200,0)};
+  \addplot[verdeuach] coordinates {(0,0)(30,0)(75,1)(120,0)(200,0)};
+  \addplot[rojo] coordinates {(0,0)(90,0)(150,1)(200,1)};
+  \node[font=\tiny,azul] at (axis cs:18,1.08){Cerca};
+  \node[font=\tiny,verdeuach] at (axis cs:75,1.08){Media};
+  \node[font=\tiny,rojo] at (axis cs:175,1.08){Lejos};
+\end{axis}
+\begin{axis}[mfst,xmin=0,xmax=255,xlabel={Brillo PWM},at={(a2.east)},anchor=west,xshift=0.5cm]
+  \addplot[gris] coordinates {(0,1)(10,1)(50,0)(255,0)};
+  \addplot[azul] coordinates {(0,0)(20,0)(70,1)(120,0)(255,0)};
+  \addplot[verdeuach] coordinates {(0,0)(90,0)(140,1)(190,0)(255,0)};
+  \addplot[rojo] coordinates {(0,0)(160,0)(210,1)(255,1)};
+  \node[font=\tiny,gris] at (axis cs:18,1.08){Ap.};
+  \node[font=\tiny,azul] at (axis cs:70,1.08){Bajo};
+  \node[font=\tiny,verdeuach] at (axis cs:140,1.08){Medio};
+  \node[font=\tiny,rojo] at (axis cs:225,1.08){Alto};
+\end{axis}
+\end{tikzpicture}
+\caption{Funciones de pertenencia de la Tarea 6.}
+\label{fig:t6-mf}
+\end{figure}
+
+Se definieron nueve reglas, una por combinación de entradas, con AND $=\min$:
+
+\begin{center}
+\small
+\begin{tabular}{@{}l|ccc@{}}
+\toprule
+\textbf{Luz $\backslash$ Distancia} & Cerca & Media & Lejos\\
+\midrule
+Oscura & Alto & Medio & Bajo\\
+Media & Medio & Bajo & Apagado\\
+Brillante & Bajo$^{*}$ & Apagado & Apagado\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small $^{*}$ En el sistema implementado (Sugeno) esta regla se cambió a \emph{Apagado}: con la lámpara encendida, el LED a bajo brillo no se distinguía, y no tiene sentido encender una lámpara cuando ya hay mucha luz.}
+
+La superficie de control (Figura~\ref{fig:t6-superficies}) muestra el brillo para todas las combinaciones de entrada: es máximo con poca luz y una persona cerca, y baja al aumentar la luz o la distancia. Los escalones planos vienen de las zonas planas de las funciones trapezoidales.
+
+\subsection{Implementación en Simulink}
+
+El modelo \texttt{control\_fuzzy.slx} tiene esta cadena:
+\begin{center}
+\small
+\begin{tikzpicture}[>=Stealth,font=\sffamily\scriptsize,
+  b/.style={draw,rounded corners=2pt,fill=azulclaro,align=center,minimum height=0.8cm,inner xsep=3pt}]
+  \node[b] (a0) at (0,0.7) {Analog Input\\A0};
+  \node[b,right=0.35cm of a0] (dt) {double};
+  \node[b,right=0.35cm of dt] (g) {Gain\\100/1023};
+  \node[b] (us) at (0,-0.7) {Ultrasonic\\Trig 7, Echo 8};
+  \node[b,fill=ambarclaro] (mf) at (g |- us) {MATLAB Function\\limpiar\_distancia};
+  \node[b,right=0.7cm of g,yshift=-0.7cm,minimum height=2.2cm] (mux) {Mux};
+  \node[b,fill=verdeclaro,right=0.35cm of mux] (flc) {Fuzzy Logic\\Controller};
+  \node[b,right=0.35cm of flc] (pwm) {PWM\\pin 6};
+  \draw[->] (a0)--(dt); \draw[->] (dt)--(g); \draw[->] (us)--(mf);
+  \draw[->] (g) -- (g -| mux.west); \draw[->] (mf)--(mf -| mux.west);
+  \draw[->] (mux)--(flc); \draw[->] (flc)--(pwm);
+\end{tikzpicture}
+\end{center}
+
+Se ejecutó con paso fijo de 0.1 s, tiempo de simulación infinito, en \emph{External mode}, en el puerto COM8 y con el sistema \texttt{fis\_luz\_sugeno.fis}. Las señales de luz, distancia y brillo se envían a un Scope de tres entradas y a Displays.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{figuras/t6_simulink.png}
+\caption{Modelo de Simulink del controlador.}
+\end{figure}
+
+\subsection{Restricción de memoria y conversión a Sugeno}
+
+Compilado con el sistema Mamdani, el programa usaba el \textbf{83.4\,\%} de la memoria de programa y el \textbf{262.1\,\%} de la RAM del Arduino Uno, que tiene solo 2 KB. Para defusificar por centroide, Mamdani guarda la salida discretizada (101 puntos) y eso no cabe. Con \texttt{convertToSugeno} se obtuvo un sistema con las mismas entradas, funciones y reglas, pero donde cada conjunto de salida es una constante (el centroide del conjunto Mamdani correspondiente) y la salida es un promedio ponderado. Sin arreglos de discretización, el controlador cupo en la placa.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Conjunto de salida & Constante Sugeno (PWM)\\
+\midrule
+Apagado & 0 \ (ajustado a mano; el centroide era $\approx16.5$)\\
+Bajo & $\approx 70.0$\\
+Medio & $\approx 140.0$\\
+Alto & $\approx 219.2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{figuras/t6_superficie_mamdani.png}\\[-2pt]
+{\small (a) Mamdani (diseño)}
+\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{figuras/t6_superficie_sugeno.png}\\[-2pt]
+{\small (b) Sugeno (implementado)}
+\end{minipage}
+\caption{Superficies de control de la Tarea 6. La forma general se conserva al pasar a Sugeno.}
+\label{fig:t6-superficies}
+\end{figure}
+
+\subsection{Resultados}
+
+\textbf{Casos simulados.} Salida de los dos sistemas para combinaciones representativas:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Escenario & Luz (\%) & Dist. (cm) & Mamdani & Sugeno\\
+\midrule
+LDR tapada, persona cerca & 25 & 15 & 219.2 & 219.2\\
+LDR tapada, sin persona & 25 & 180 & 70.0 & 70.0\\
+Luz del cuarto, persona cerca & 69 & 15 & 106.9 & 74.1\\
+Luz del cuarto, sin persona & 69 & 180 & 21.5 & 0.0\\
+Lámpara, persona cerca & 85 & 15 & 70.0 & 0.0\\
+Lámpara, sin persona & 85 & 180 & 16.5 & 0.0\\
+Luz media, distancia media & 50 & 75 & 70.0 & 70.0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Las diferencias entre columnas vienen de los dos ajustes hechos solo en Sugeno: \emph{Apagado} $=0$ y la regla \emph{Brillante y Cerca $\to$ Apagado}.
+
+\textbf{Prueba con el hardware.} Se registraron unos 90 s con el controlador en el Arduino, variando la luz sobre la LDR y la distancia de la mano al sensor (Figura~\ref{fig:t6-prueba}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{figuras/t6_prueba.png}
+\caption{Luz, distancia y brillo durante la prueba experimental.}
+\label{fig:t6-prueba}
+\end{figure}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{}l c c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+Intervalo (s) & Luz (\%) & Dist. (cm) & PWM & Interpretación\\
+\midrule
+0--11 & $\approx68$ & 200 & 0 & Luz suficiente y nadie cerca: LED apagado\\
+11--22 & $\approx68$ & $\approx9$ & $\approx90$ & Persona cerca con luz media-alta: brillo moderado\\
+22--28 & 53--67 & $\approx10$ & $\approx140$ & Al tapar la LDR el brillo sube a \emph{Medio}\\
+28--32 & $\approx40$ & 200 & 35--40 & Oscuro y sin persona: brillo bajo\\
+32--47 & $\approx40$ & $\approx7$ & $\approx190$ & Oscuro y persona cerca: máximo de la prueba\\
+47--55 & $\approx68$ & $\approx7$ & 80--110 & Se destapa la LDR: el brillo baja\\
+55--78 & $\approx80$ & 7--40 & 0 & Mucha luz: apagado aunque haya persona\\
+78--84 & 62--80 & $\approx120$ & 0--45 & Persona lejos y luz alta: casi apagado\\
+84--89 & $\approx67$ & $\approx40$ & $\approx70$ & Distancia media con luz media: brillo bajo\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Los valores medidos coinciden con los que predice el sistema Sugeno: con luz $\approx68$\,\% y distancia $\approx9$ cm calcula $\approx89$, y con luz $\approx40$\,\% y $\approx7$ cm calcula $\approx185$. Las caídas breves hacia los 22--24 s coinciden con saltos en la lectura de distancia. El acondicionamiento filtra las lecturas fuera de rango, pero no las lecturas válidas atípicas, como el pico aislado de $\approx110$ cm cerca de los 69 s.
+
+\subsection{Conclusión}
+
+El controlador ajusta el brillo de forma coherente con las reglas: lo sube con poca luz y una persona cerca, y lo baja o apaga cuando hay luz suficiente o no hay nadie. La lógica difusa permitió expresar ese comportamiento con reglas lingüísticas, sin modelo matemático del sistema. Tres lecciones de implementación: caracterizar los sensores es indispensable para definir los rangos de las funciones de pertenencia; una señal sin acondicionar arruina un buen controlador; y en un microcontrolador pequeño la memoria decide el método (Sugeno en lugar de Mamdani) con un comportamiento prácticamente igual.
+
+Quedaron como trabajo futuro: probar el Mamdani en un Arduino Mega (8 KB de RAM), filtrar la LDR con un promedio móvil, aplicar corrección gamma al PWM para que el brillo se perciba lineal, probar funciones gaussianas para suavizar la superficie, desplegar el modelo en modo autónomo y colocar el LED de modo que no ilumine la LDR (para evitar realimentación).
+
+\begin{tarea}{Archivos de la Tarea 6}
+Sistemas \texttt{fis\_luz.fis} (Mamdani) y \texttt{fis\_luz\_sugeno.fis}, modelos de Simulink, script de figuras y datos de las pruebas.\\[4pt]
+\github{Tarea\%206}{Tarea 6/}
+\end{tarea}
+
+\section{Tarea 7: el invernadero difuso en Python}\label{sec:tarea7}
+
+\subsection{Planteamiento}
+
+En clase se trabajó el sistema \texttt{Invernadero2.fis}, hecho con el Fuzzy Logic Toolbox de MATLAB. Decide cómo accionar cinco actuadores (ventilador, resistencias calefactoras, persianas, luces y humidificador) a partir de cuatro lecturas: temperatura, cantidad de luz, humedad y hora del día. La Tarea 7 consistió en replicarlo en Python. La implementación principal se escribió desde cero con NumPy, para ver cada paso del razonamiento y reproducir \texttt{evalfis} de MATLAB; como referencia se hizo también una versión con la biblioteca \texttt{scikit-fuzzy}.
+
+\subsection{El sistema difuso}
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll|ll@{}}
+\toprule
+Tipo & Mamdani & Implicación & \texttt{min}\\
+AND / OR & \texttt{min} / \texttt{max} & Agregación & \texttt{max}\\
+Entradas / salidas / reglas & 4 / 5 / 30 & Defusificación & centroide\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\caption{Entradas del invernadero y sus funciones de pertenencia.}
+\label{tab:t7-entradas}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Variable & Rango & Conjuntos (tipo y parámetros)\\
+\midrule
+Temperatura & 0--50 $^\circ$C & Mfrío trap $[-11.3,\,-1.25,\,2.71,\,9.99]$; frío tri $[6.02,\,10,\,16.9]$; normal tri $[12.63,\,18.63,\,22.63]$; caliente tri $[19.5,\,23.6,\,28.51]$; Mcaliente trap $[25.5,\,30.09,\,50.1,\,59.4]$\\
+Cantidad de luz & 0--12\,000 lx & Mpoca tri $[0,\,1410,\,3000]$; poca tri $[2460,\,3825,\,5350]$; normal tri $[4560,\,5825,\,7220]$; mucha trap $[6620,\,7890,\,12016,\,12900]$\\
+Humedad & 0--100 \% & poca trap $[-36,\,-4,\,24.2,\,49.9]$; normal tri $[25.3,\,49.3,\,73.9]$; mucha trap $[49.6,\,75.3,\,104,\,136]$\\
+Hora & 0--24 h & mañana trap $[-8.64,\,-0.96,\,4.16,\,8.35]$; día tri $[5.62,\,11.7,\,17.43]$; noche trap $[15.4,\,18.57,\,25,\,32.6]$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figuras/t7_mf_entradas.png}
+\caption{Funciones de pertenencia de las cuatro entradas.}
+\end{figure}
+
+Las cinco salidas usan una escala de 0 a 5 (0 apagado o cerrado, 2.5 posición media, 5 encendido o abierto): ventilador, resistencias y luces con los conjuntos \emph{off}, \emph{medio} y \emph{on}; persianas con \emph{cierra}, \emph{medio} y \emph{abre}; humidificador con \emph{off} y \emph{on}. Los conjuntos de salida son triángulos muy angostos centrados en 0, 2.5 y 5, de modo que funcionan casi como valores fijos (\emph{singletons}).
+
+\subsection{Base de reglas}
+
+Las 30 reglas forman tres grupos independientes, y cada grupo controla actuadores distintos.
+
+\begin{center}
+\begin{minipage}{\linewidth}\centering
+\small
+\textbf{Grupo 1 (reglas 1--12): luz y hora $\to$ persianas / luces}\\[3pt]
+\begin{tabular}{@{}l|ccc@{}}
+\toprule
+Luz $\backslash$ Hora & mañana & día & noche\\
+\midrule
+Mpoca & cierra / off & \textbf{abre / on} & cierra / off\\
+poca & cierra / off & \textbf{abre / on} & cierra / off\\
+normal & cierra / off & medio / off & cierra / off\\
+mucha & cierra / off & cierra / off & cierra / off\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+
+\begin{center}
+\small
+\begin{minipage}[t]{0.36\textwidth}\centering
+\textbf{Grupo 2 (reglas 13--15)}\\humedad $\to$ ventilador / humidificador\\[3pt]
+\begin{tabular}{@{}l|cc@{}}
+\toprule
+Humedad & Vent. & Humid.\\
+\midrule
+poca & off & \textbf{on}\\
+normal & off & off\\
+mucha & \textbf{on} & off\\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.6\textwidth}\centering
+\textbf{Grupo 3 (reglas 16--30)}\\temperatura y hora $\to$ ventilador / resistencias\\[3pt]
+\begin{tabular}{@{}l|ccc@{}}
+\toprule
+Temp. $\backslash$ Hora & mañana & día & noche\\
+\midrule
+Mfrío & off / \textbf{on} & off / \textbf{on} & off / \textbf{on}\\
+frío & off / off & off / medio & off / off\\
+normal & medio / off & medio / off & medio / off\\
+caliente & \textbf{on} / off & \textbf{on} / off & \textbf{on} / off\\
+Mcaliente & \textbf{on} / off & \textbf{on} / off & \textbf{on} / off\\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+
+En palabras: si es de día y falta luz, se abren las persianas y se encienden las luces; con luz normal las persianas quedan a la mitad; con mucha luz o fuera del horario de día todo se cierra y se apaga. La humedad decide el humidificador y opina sobre el ventilador; la temperatura decide las resistencias y también opina sobre el ventilador.
+
+\subsection{Ejemplo de inferencia paso a paso}
+
+Entrada: temperatura 24 $^\circ$C, luz 3800 lx, humedad 80 \%, hora 12 h.
+
+\textbf{1. Fusificación.} Los grados distintos de cero son: caliente $=0.918$; poca (luz) $=0.981$; mucha (humedad) $=1.000$; día $=0.948$.
+
+\textbf{2. Fuerza de disparo.} Con AND $=\min$, y sin contar las condiciones marcadas como ``no importa'' en el \texttt{.fis}, se activan tres reglas:
+
+\begin{center}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Regla & Condición & $w$ & Consecuencia\\
+\midrule
+R5 & luz poca Y hora día & $\min(0.981,0.948)=\mathbf{0.948}$ & persianas abre, luces on\\
+R15 & humedad mucha & $\mathbf{1.000}$ & ventilador on, humidificador off\\
+R26 & temperatura caliente Y hora día & $\min(0.918,0.948)=\mathbf{0.918}$ & ventilador on, resistencias off\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{3. Implicación y agregación.} Cada regla recorta su conjunto de salida a la altura $w$ (implicación \texttt{min}); para cada salida se toma el máximo punto a punto de las formas recortadas (agregación \texttt{max}).
+
+\textbf{4. Defusificación.} El centroide se calcula sobre 101 puntos del rango de salida, igual que MATLAB:
+\[
+y^* = \frac{\sum_i x_i\,\mu_{agg}(x_i)}{\sum_i \mu_{agg}(x_i)} .
+\]
+\textbf{Resultado:} ventilador $4.95$, resistencias $0.04$, persianas $4.97$, luces $4.97$, humidificador $0.04$. Los ``encendidos'' dan $\approx4.95$ y no 5 porque el triángulo \emph{on} termina en 7, fuera del rango $[0,5]$: solo queda dentro su mitad izquierda, cuyo centroide es un poco menor que 5. Por la misma razón ``apagado'' da $\approx0.04$.
+
+\subsection{Implementación en Python}
+
+Cada etapa del proceso es una función. La triangular maneja aparte los casos $a=b$ o $b=c$ para no dividir entre cero, como MATLAB:
+
+\begin{lstlisting}
+def trimf(x, params):
+    a, b, c = params
+    x = np.asarray(x, dtype=float)
+    y = np.zeros_like(x)
+    if a != b:                                  # flanco de subida
+        idx = (a < x) & (x < b)
+        y[idx] = (x[idx] - a) / (b - a)
+    if b != c:                                  # flanco de bajada
+        idx = (b < x) & (x < c)
+        y[idx] = (c - x[idx]) / (c - b)
+    y[x == b] = 1.0
+    return y
+\end{lstlisting}
+
+Las variables se guardan en diccionarios copiados del \texttt{.fis}, y las reglas conservan el formato numérico de la sección \texttt{[Rules]}: índices de los conjuntos de cada entrada (0 = no importa, negativo = NOT), índices de los consecuentes, peso y conexión (1 = AND, 2 = OR).
+
+\begin{lstlisting}
+RULES = [
+    ([0, 1, 0, 1], [0, 0, 1, 1, 0], 1, 1),  # luz Mpoca Y mañana -> persianas cierra, luces off
+    ([0, 1, 0, 2], [0, 0, 3, 3, 0], 1, 1),  # luz Mpoca Y día    -> persianas abre,   luces on
+    # ... 30 reglas
+]
+
+def firing_strengths(degrees):
+    strengths = []
+    for antecedents, _, weight, connection in RULES:
+        vals = []
+        for i, idx in enumerate(antecedents):
+            if idx == 0:
+                continue                             # "no importa"
+            mu = degrees[i][abs(idx) - 1]
+            vals.append(1 - mu if idx < 0 else mu)   # índice negativo = NOT
+        w = min(vals) if connection == 1 else max(vals)
+        strengths.append(w * weight)
+    return strengths
+\end{lstlisting}
+
+La implicación, la agregación y el centroide de una salida \texttt{o} caben en unas líneas. Si ninguna regla afecta a la salida, se devuelve el punto medio de su rango, igual que MATLAB.
+
+\begin{lstlisting}
+x = np.linspace(lo, hi, 101)                     # 101 puntos, como evalfis
+agg = np.zeros_like(x)
+for r, (_, consequents, _, _) in enumerate(RULES):
+    idx = consequents[o]
+    if idx == 0 or w[r] == 0:
+        continue
+    mu = mf_eval(out["mfs"][idx - 1], x)
+    agg = np.maximum(agg, np.minimum(w[r], mu))  # implicación min + agregación max
+salida = (x * agg).sum() / agg.sum()             # centroide
+\end{lstlisting}
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+MATLAB & Python (Tarea 7)\\
+\midrule
+\texttt{fis = readfis('Invernadero2')} & \texttt{INPUTS}, \texttt{OUTPUTS}, \texttt{RULES}\\
+\texttt{evalfis(fis, [24 3800 80 12])} & \texttt{evalfis([24, 3800, 80, 12])}\\
+\texttt{plotmf(fis, 'input', 1)} & \texttt{plot\_mfs()}\\
+\texttt{gensurf(fis, [1 3], 1)} & \texttt{plot\_surface(0, 2, "ventilador")}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Resultados}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Casos de prueba del invernadero difuso (salidas en escala 0--5).}
+\label{tab:t7-casos}
+\begin{tabular}{@{}cccc|ccccc@{}}
+\toprule
+Temp. & Luz & Hum. & Hora & Ventilador & Resist. & Persianas & Luces & Humidif.\\
+\midrule
+5 & 1000 & 20 & 7 & 0.05 & \textbf{4.96} & 2.06 & 2.19 & \textbf{4.96}\\
+18 & 5800 & 50 & 12 & 1.48 & 0.04 & 2.47 & 0.03 & 0.04\\
+24 & 3800 & 80 & 12 & \textbf{4.95} & 0.04 & \textbf{4.97} & \textbf{4.97} & 0.04\\
+35 & 9000 & 30 & 14 & 2.18 & 0.04 & 0.04 & 0.04 & 3.69\\
+12 & 500 & 60 & 21 & 1.91 & 0.04 & 0.05 & 0.04 & 0.05\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las superficies de control (Figura~\ref{fig:t7-superficies}) muestran cómo cambia una salida al variar dos entradas con las otras dos fijas; equivalen a \texttt{gensurf} de MATLAB.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{figuras/t7_sup_ventilador.png}\hfill
+\includegraphics[width=0.48\textwidth]{figuras/t7_sup_resistencias.png}\\[4pt]
+\includegraphics[width=0.48\textwidth]{figuras/t7_sup_percianas.png}\hfill
+\includegraphics[width=0.48\textwidth]{figuras/t7_sup_luces.png}
+\caption{Superficies de control del invernadero: ventilador, resistencias, persianas y luces.}
+\label{fig:t7-superficies}
+\end{figure}
+
+\textbf{Comparación con scikit-fuzzy.} En \texttt{scikit-fuzzy} el sistema se declara con antecedentes, consecuentes y reglas escritas con \texttt{\&}, \texttt{|} y \texttt{\textasciitilde}:
+
+\begin{lstlisting}
+temperatura = ctrl.Antecedent(np.linspace(0, 50, 501), "temperatura")
+humedad     = ctrl.Antecedent(np.linspace(0, 100, 501), "humedad")
+hora        = ctrl.Antecedent(np.linspace(0, 24, 241), "hora")
+ventilador  = ctrl.Consequent(np.linspace(0, 5, 101), "ventilador")
+temperatura["caliente"] = fuzz.trimf(temperatura.universe, [19.5, 23.6, 28.505])
+humedad["mucha"]        = fuzz.trapmf(humedad.universe, [49.6, 75.26, 104, 136])
+ventilador["on"]        = fuzz.trimf(ventilador.universe, [4.808, 5, 7])
+cualquier_hora = hora["manana"] | hora["dia"] | hora["noche"]
+reglas = [ctrl.Rule(humedad["mucha"], ventilador["on"]),
+          ctrl.Rule(temperatura["caliente"] & cualquier_hora, ventilador["on"])]
+sim = ctrl.ControlSystemSimulation(ctrl.ControlSystem(reglas))
+\end{lstlisting}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Entrada & scikit-fuzzy & NumPy (Tarea 7)\\
+\midrule
+$[24,\ 3800,\ 80,\ 12]$ & 4.9350 & 4.9518\\
+$[18,\ 5800,\ 50,\ 12]$ & 1.5995 & 1.4788\\
+$[35,\ 9000,\ 30,\ 14]$ & 2.1796 & 2.1790\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Las diferencias vienen de la defusificación: \texttt{scikit-fuzzy} integra la forma agregada por segmentos lineales, mientras que \texttt{evalfis} (y la versión con NumPy) usa una suma discreta sobre 101 puntos. Con conjuntos de salida tan angostos la diferencia se nota más; por eso la versión con NumPy es la que coincide con MATLAB. A cambio, \texttt{scikit-fuzzy} tiene una sintaxis declarativa más cómoda, aunque oculta el motor de inferencia.
+
+\subsection{Observaciones sobre el diseño del sistema}
+
+Replicar el sistema obligó a leerlo con cuidado, y eso reveló varias cosas del diseño original:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{El ventilador recibe reglas de dos grupos.} La humedad y la temperatura opinan por separado y, cuando se contradicen, el centroide queda en medio: con 35 $^\circ$C y 30 \% de humedad la temperatura pide \emph{on}, la humedad pide \emph{off} y el resultado es $\approx2.2$.
+  \item \textbf{La hora solo importa con temperatura \emph{frío}.} Para las demás temperaturas las reglas de mañana, día y noche dan la misma salida y equivalen a una sola. Con \emph{frío}, las resistencias quedan a la mitad de día pero apagadas en la mañana y la noche, justo cuando suele hacer más frío: conviene revisar si es intencional.
+  \item \textbf{Las transiciones entre horarios dan valores intermedios.} A las 7 h la hora es en parte \emph{mañana} y en parte \emph{día}, así que las persianas quedan en $\approx2.06$.
+  \item \textbf{Salidas tipo singleton.} Con triángulos de salida tan angostos, el sistema se comporta casi como un Sugeno de orden cero con salidas 0, 2.5 y 5.
+\end{itemize}
+
+\subsection{Conclusión}
+
+La réplica en NumPy reproduce \texttt{evalfis} de MATLAB y deja a la vista cada etapa de Mamdani: fusificar, calcular la fuerza de disparo, recortar, agregar y defusificar. Conservar el formato numérico de las reglas del \texttt{.fis} hizo posible copiarlas sin reescribirlas. Además, la implementación sirvió como herramienta de revisión: los casos de prueba y las superficies mostraron conflictos entre grupos de reglas y decisiones de diseño discutibles que no se ven al mirar las reglas una por una.
+
+\begin{tarea}{Archivos de la Tarea 7}
+\texttt{invernadero\_fuzzy.py} (implementación con NumPy), \texttt{ejemplo\_skfuzzy.py} y el sistema original \texttt{Invernadero2.fis}.\\[4pt]
+\github{Tarea\%207/invernadero-fuzzy}{Tarea 7/invernadero-fuzzy/}
+\end{tarea}
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item Un conjunto difuso asigna grados de pertenencia en $[0,1]$. Funciones típicas: triangular, trapezoidal, gaussiana y singleton.
+  \item AND $=\min$, OR $=\max$, NOT $=1-\mu$.
+  \item Mamdani: fusificar, evaluar antecedentes, implicar (recortar), agregar (máximo) y defusificar (centroide).
+  \item Sugeno usa consecuentes constantes y un promedio ponderado: más ligero, ideal para microcontroladores.
+  \item La lógica difusa codifica el conocimiento de un experto; no aprende de datos.
+\end{itemize}
+\end{ideas}
+
+\begin{codigo}
+\colab{Controles\%20difusos/Copia_de_CONTROL_DIFUSO.ipynb}{Controles difusos/Copia\_de\_CONTROL\_DIFUSO.ipynb}\\[3pt]
+\github{Controles\%20difusos}{Controles difusos/ (Invernadero2.fis y apuntes)}
+\end{codigo}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Dejar huecos en el universo de discurso: un valor que no pertenece a ningún conjunto no dispara ninguna regla y el centroide queda indefinido.
+  \item Escribir reglas contradictorias o no cubrir combinaciones de entradas.
+  \item Pasar al controlador lecturas de sensor sin filtrar (ceros o valores fuera de rango).
+  \item Compilar un Mamdani para un microcontrolador pequeño sin revisar la memoria.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item Calcula $\mu_{\text{triangular}}(50;20,60,80)$ y $\mu_{\text{trapezoidal}}(80;10,20,60,95)$.
+  \item Con $\mu_A=0.6$ y $\mu_B=0.3$, ¿cuánto valen $A$ AND $B$, $A$ OR $B$ y NOT $A$?
+  \item Explica con tus palabras por qué Sugeno necesita menos memoria que Mamdani.
+  \item En el control del foco, ¿qué combinación de optoacopladores da la resistencia mínima y qué ocurre con el brillo?
+\end{enumerate}
+\end{repaso}

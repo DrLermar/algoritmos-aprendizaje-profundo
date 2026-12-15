@@ -1,0 +1,212 @@
+\chapter{Índice de códigos}\label{ap:codigos}
+
+Todos los notebooks del curso, en el orden en que aparecen. Los botones abren cada uno en Google Colab desde el repositorio.
+
+\section*{Códigos vistos en clase}
+
+{\small
+\renewcommand{\arraystretch}{1.5}
+\begin{longtable}{@{}c >{\raggedright\arraybackslash}p{9.8cm} c@{}}
+\toprule
+\textbf{Clase} & \textbf{Notebook} & \textbf{Cap.}\\
+\midrule
+\endhead
+1 & \colab{Codigos_de_clase/Clase01_Regresion_lineal.ipynb}{Clase01\_Regresion\_lineal.ipynb} & \ref{cap:intro}\\
+1 & \colab{Codigos_de_clase/Clase01_Arboles_de_decision.ipynb}{Clase01\_Arboles\_de\_decision.ipynb} & \ref{cap:intro}\\
+1 & \colab{Codigos_de_clase/Clase01_Clusterizacion_KMeans.ipynb}{Clase01\_Clusterizacion\_KMeans.ipynb} & \ref{cap:intro}\\
+8 & \colab{Codigos_de_clase/Clase08_XOR_Keras.ipynb}{Clase08\_XOR\_Keras.ipynb} & \ref{cap:mlp}\\
+9 & \colab{Codigos_de_clase/Clase09_Carrito_4_ruedas.ipynb}{Clase09\_Carrito\_4\_ruedas.ipynb} & \ref{cap:controladores}\\
+9 & \colab{Codigos_de_clase/Clase09_Carrito_4_ruedas_sigmoide.ipynb}{Clase09\_Carrito\_4\_ruedas\_sigmoide.ipynb} & \ref{cap:controladores}\\
+9 & \colab{Codigos_de_clase/Clase09_Navegacion_576_estados_didactico.ipynb}{Clase09\_Navegacion\_576\_estados\_didactico.ipynb} & \ref{cap:controladores}\\
+10--11 & \colab{Controles\%20difusos/Copia_de_CONTROL_DIFUSO.ipynb}{Copia\_de\_CONTROL\_DIFUSO.ipynb} & \ref{cap:difusa}\\
+13 & \colab{Ejemplo\%20de\%20Visi\%C3\%B3n\%20por\%20computadora/JCOR_Introduccion_opencv.ipynb}{JCOR\_Introduccion\_opencv.ipynb} & \ref{cap:imagen}\\
+15 & \colab{CIFAR/1_JC_CIFAR10.ipynb}{1\_JC\_CIFAR10.ipynb} & \ref{cap:cnn}\\
+16--19 & \colab{Codigos_de_clase/Clase17_Perros_y_gatos_DA_FE_FT.ipynb}{Clase17\_Perros\_y\_gatos\_DA\_FE\_FT.ipynb} & \ref{cap:regularizacion}, \ref{cap:transferencia}\\
+20 & \colab{Codigos_de_clase/Clase20_Manzanas_preparacion_de_datos.ipynb}{Clase20\_Manzanas\_preparacion\_de\_datos.ipynb} & \ref{cap:experimentos}\\
+23 & \colab{Codigos_de_clase/Clase23_Manzanas_VGG16_ajuste_fino.ipynb}{Clase23\_Manzanas\_VGG16\_ajuste\_fino.ipynb} & \ref{cap:transferencia}\\
+24 & \colab{Codigos_de_clase/Clase24_Manzanas_MultiRuta.ipynb}{Clase24\_Manzanas\_MultiRuta.ipynb} & \ref{cap:arquitecturas}\\
+\bottomrule
+\end{longtable}}
+
+\section*{Códigos de las tareas}
+
+{\small
+\renewcommand{\arraystretch}{1.5}
+\begin{longtable}{@{}c >{\raggedright\arraybackslash}p{9.8cm} c@{}}
+\toprule
+\textbf{Tarea} & \textbf{Notebook o carpeta} & \textbf{Cap.}\\
+\midrule
+\endhead
+1 & \github{Tarea\%201}{Tarea 1/ (hoja de cálculo)} & \ref{cap:perceptron}\\
+2 & \github{Tarea\%202}{Tarea 2/ (cálculo a mano)} & \ref{cap:mlp}\\
+3 & \colab{Tarea\%203/Tarea3_Algoritmos_AP.ipynb}{Tarea3\_Algoritmos\_AP.ipynb} & \ref{cap:hardware}\\
+4 & \github{Tarea\%204}{Tarea 4/ (video y esquemas)} & \ref{cap:hardware}\\
+5 & \colab{Tarea\%205/control_inteligente_navegacion.ipynb}{control\_inteligente\_navegacion.ipynb} & \ref{cap:controladores}\\
+6 & \github{Tarea\%206}{Tarea 6/ (MATLAB y Simulink)} & \ref{cap:difusa}\\
+7 & \github{Tarea\%207/invernadero-fuzzy}{Tarea 7/invernadero-fuzzy/ (Python)} & \ref{cap:difusa}\\
+8 & \colab{Tarea\%208/red_invernadero.ipynb}{red\_invernadero.ipynb} & \ref{cap:invernadero}\\
+9 & \github{Tarea\%209}{Tarea 9/ (optimizadores)} & \ref{cap:regularizacion}, \ref{ap:tarea9}\\
+10 & \github{Tarea\%2010}{Tarea 10/ (ResNet50)} & \ref{cap:arquitecturas}, \ref{ap:tarea10}\\
+TF & \github{Trabajo\%20final}{Trabajo final/ (notebooks 00 a 08 y reporte)} & \ref{cap:final}\\
+\bottomrule
+\end{longtable}}
+
+% =====================================================================
+\chapter{Recetario de Keras}\label{ap:keras}
+
+Plantillas para empezar un proyecto sin buscar en los notebooks.
+
+\section*{Datos de imágenes desde carpetas}
+
+\begin{lstlisting}
+from tensorflow.keras.preprocessing.image import ImageDataGenerator
+train_gen = ImageDataGenerator(rescale=1./255, rotation_range=40, width_shift_range=0.2,
+                               height_shift_range=0.2, shear_range=0.2, zoom_range=0.2,
+                               horizontal_flip=True, fill_mode='nearest')
+val_gen = ImageDataGenerator(rescale=1./255)
+train = train_gen.flow_from_directory('datos/train', target_size=(224, 224),
+                                      batch_size=32, class_mode='categorical')
+val   = val_gen.flow_from_directory('datos/validation', target_size=(224, 224),
+                                    batch_size=32, class_mode='categorical', shuffle=False)
+\end{lstlisting}
+
+\section*{Modelo secuencial y modelo funcional}
+
+\begin{lstlisting}
+from tensorflow import keras
+from tensorflow.keras import layers
+
+# Secuencial: una sola entrada, una sola salida, capas en fila
+modelo = keras.Sequential([
+    keras.Input(shape=(224, 224, 3)),
+    layers.Conv2D(32, 3, activation='relu', padding='same'),
+    layers.MaxPooling2D(),
+    layers.Conv2D(64, 3, activation='relu', padding='same'),
+    layers.GlobalAveragePooling2D(),
+    layers.Dropout(0.3),
+    layers.Dense(3, activation='softmax')])
+
+# Funcional: ramas, atajos, varias entradas o salidas
+x_in = keras.Input(shape=(6,))
+h = layers.Dense(64, activation='relu')(x_in)
+y1 = layers.Dense(3, activation='softmax', name='nivel')(h)
+y2 = layers.Dense(1, activation='sigmoid', name='encendido')(h)
+modelo2 = keras.Model(x_in, [y1, y2])
+\end{lstlisting}
+
+\section*{Elegir salida, pérdida y métrica}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Problema} & \textbf{Última capa} & \textbf{Pérdida} & \textbf{Métrica}\\
+\midrule
+Regresión & \texttt{Dense(1)} & \texttt{mse} & \texttt{mae}\\
+Binario & \texttt{Dense(1, 'sigmoid')} & \texttt{binary\_crossentropy} & \texttt{accuracy}\\
+Multiclase (one-hot) & \texttt{Dense(C, 'softmax')} & \texttt{categorical\_crossentropy} & \texttt{accuracy}\\
+Multiclase (enteros) & \texttt{Dense(C, 'softmax')} & \texttt{sparse\_categorical\_crossentropy} & \texttt{accuracy}\\
+Multietiqueta & \texttt{Dense(C, 'sigmoid')} & \texttt{binary\_crossentropy} & por etiqueta\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Entrenar con callbacks}
+
+\begin{lstlisting}
+modelo.compile(optimizer=keras.optimizers.Adam(1e-3),
+               loss='categorical_crossentropy', metrics=['accuracy'])
+callbacks = [
+    keras.callbacks.ModelCheckpoint('mejor.keras', monitor='val_loss', save_best_only=True),
+    keras.callbacks.EarlyStopping(monitor='val_loss', patience=10, restore_best_weights=True),
+    keras.callbacks.ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=5, min_lr=1e-6)]
+historia = modelo.fit(train, validation_data=val, epochs=100, callbacks=callbacks,
+                      class_weight=pesos_por_clase)       # opcional, clases desbalanceadas
+\end{lstlisting}
+
+\section*{Transferencia en dos fases}
+
+\begin{lstlisting}
+base = keras.applications.EfficientNetB0(include_top=False, weights='imagenet',
+                                         input_shape=(224, 224, 3))
+base.trainable = False                                      # fase 1: congelada
+x_in = keras.Input(shape=(224, 224, 3))
+x = base(x_in, training=False)                              # BN en modo inferencia
+x = layers.GlobalAveragePooling2D()(x)
+x = layers.Dropout(0.3)(x)
+salida = layers.Dense(3, activation='softmax')(x)
+modelo = keras.Model(x_in, salida)
+modelo.compile(keras.optimizers.Adam(1e-3), 'categorical_crossentropy', ['accuracy'])
+modelo.fit(train, validation_data=val, epochs=15, callbacks=callbacks)
+
+for capa in base.layers[-20:]:                              # fase 2: ajuste fino
+    if not isinstance(capa, layers.BatchNormalization):
+        capa.trainable = True
+modelo.compile(keras.optimizers.Adam(1e-5), 'categorical_crossentropy', ['accuracy'])
+modelo.fit(train, validation_data=val, epochs=40, callbacks=callbacks)
+\end{lstlisting}
+
+\section*{Evaluar por clase}
+
+\begin{lstlisting}
+import numpy as np
+from sklearn.metrics import classification_report, confusion_matrix
+prob = modelo.predict(prueba)
+y_pred = np.argmax(prob, axis=1)
+y_real = prueba.classes                   # requiere shuffle=False en el generador
+print(confusion_matrix(y_real, y_pred))
+print(classification_report(y_real, y_pred, target_names=list(prueba.class_indices)))
+\end{lstlisting}
+
+\section*{Guardar, cargar y contar parámetros}
+
+\begin{lstlisting}
+modelo.save('modelo.keras')
+modelo = keras.models.load_model('modelo.keras')
+modelo.summary()                          # capas, formas de salida y parámetros
+\end{lstlisting}
+
+% =====================================================================
+\begingroup\sloppy
+\input{capitulos/B_tarea9}
+\input{capitulos/B_tarea10}
+\par\endgroup
+
+\chapter{Glosario}\label{ap:glosario}
+
+\begin{description}[style=nextline,leftmargin=0.6cm,font=\normalfont\bfseries]
+\item[Ajuste fino (\emph{fine-tuning})] Reentrenar con una tasa pequeña los bloques superiores de una red preentrenada.
+\item[Aumento de datos] Generar variaciones aleatorias de las imágenes de entrenamiento para que la red generalice.
+\item[Atajo (\emph{skip connection})] Conexión que suma la entrada de un bloque a su salida (ResNet).
+\item[Centroide] Método de defusificación: el centro de masa del conjunto difuso de salida.
+\item[Convolución] Deslizar un kernel sobre una entrada, multiplicando y sumando en cada posición.
+\item[Defusificación] Convertir un conjunto difuso de salida en un número.
+\item[Detención temprana] Parar el entrenamiento cuando la pérdida de validación deja de mejorar.
+\item[Dropout] Apagar al azar una fracción de neuronas durante el entrenamiento.
+\item[Época] Un recorrido completo por el conjunto de entrenamiento.
+\item[Extracción de características] Usar una red preentrenada congelada para obtener rasgos y entrenar solo un clasificador nuevo.
+\item[F1] Media armónica de precisión y sensibilidad.
+\item[Fuga de datos] Información del conjunto de prueba que llega al entrenamiento e infla las métricas.
+\item[Función de pertenencia] Curva que da el grado, entre 0 y 1, con que un valor pertenece a un conjunto difuso.
+\item[Global Average Pooling] Promediar cada mapa de características en un número.
+\item[Hiperparámetro] Valor que se elige antes de entrenar (tasa de aprendizaje, capas, lote).
+\item[Kernel o filtro] Matriz pequeña de pesos que se convoluciona con la imagen.
+\item[Lote (\emph{batch})] Grupo de ejemplos con el que se calcula un paso del gradiente.
+\item[Mamdani] Sistema difuso con consecuentes difusos y defusificación (normalmente por centroide).
+\item[Matriz de confusión] Tabla de clase real contra clase predicha.
+\item[Optimizador] Algoritmo que actualiza los pesos a partir del gradiente (SGD, RMSprop, Adam).
+\item[\emph{Padding}] Relleno de ceros alrededor de la entrada de una convolución.
+\item[\emph{Pooling}] Reducción del tamaño de un mapa tomando el máximo o el promedio de cada ventana.
+\item[Precisión] De lo que el modelo marcó como positivo, la fracción que lo era: $TP/(TP+FP)$.
+\item[ReLU] Activación $\max(0,x)$.
+\item[Retropropagación] Cálculo de los gradientes de todos los pesos con la regla de la cadena, de la salida hacia la entrada.
+\item[Sensibilidad (\emph{recall})] De los positivos reales, la fracción encontrada: $TP/(TP+FN)$.
+\item[Sesgo (\emph{bias})] Término constante que desplaza la frontera de decisión de una neurona.
+\item[Sobreajuste] Aprender el ruido del entrenamiento a costa de generalizar peor.
+\item[Softmax] Activación que convierte puntuaciones en probabilidades que suman 1.
+\item[\emph{Stride}] Paso con que se desliza un filtro.
+\item[Sugeno] Sistema difuso con consecuentes constantes o lineales y salida por promedio ponderado.
+\item[Tasa de aprendizaje] Tamaño del paso en la dirección contraria al gradiente.
+\item[Transferencia] Reutilizar una red entrenada en otro problema.
+\end{description}

@@ -1,0 +1,270 @@
+\chapter[Arquitecturas modernas: ResNet, EfficientNet y la red multirruta]{Arquitecturas modernas:\\ ResNet, EfficientNet y la red multirruta}\label{cap:arquitecturas}
+
+\clases{Clase 22 · 16 de noviembre de 2026 · Planteamiento del problema y selección de arquitecturas (EfficientNet)\\
+Clase 24 · 26 de noviembre de 2026 · Implementación de una arquitectura para la clasificación de imágenes (red multirruta)}
+
+\section{El problema de la profundidad}
+
+Antes de 2015 se pensaba que bastaba con apilar más capas para obtener mejores redes. He, Zhang, Ren y Sun (Microsoft Research) mostraron que en una red \textbf{plana} como VGG, a partir de cierta profundidad, agregar capas \emph{aumenta el error de entrenamiento}: en CIFAR-10, una red plana de 56 capas tuvo más error de entrenamiento que una de 20. A esto se le llama \textbf{degradación}. No es sobreajuste (que baja el error de entrenamiento y sube el de prueba); aquí empeoran los dos, porque al optimizador le cuesta encontrar buenos pesos en una cadena tan larga.
+
+\section{ResNet: aprendizaje residual}
+
+En lugar de pedirle a un grupo de capas que aprenda la transformación completa $H(x)$, ResNet les pide aprender solo la diferencia o \textbf{residuo} $F(x)=H(x)-x$. La entrada se suma a la salida por un \textbf{atajo} (\emph{skip connection}) sin parámetros:
+\[
+y = F(x,\{W_i\}) + x .
+\]
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\sffamily\scriptsize,node distance=0.35cm,
+  l/.style={draw,fill=azulclaro,rounded corners=2pt,minimum width=2.6cm,minimum height=0.55cm}]
+  \node (x) {$x$};
+  \node[l,below=of x] (c1) {Conv $3\times3$, BN, ReLU};
+  \node[l,below=of c1] (c2) {Conv $3\times3$, BN};
+  \node[circle,draw,below=of c2,inner sep=1pt] (s) {$+$};
+  \node[l,fill=verdeclaro,below=of s,minimum width=1.2cm] (r) {ReLU};
+  \node[below=0.25cm of r] (y) {$F(x)+x$};
+  \draw[->] (x)--(c1); \draw[->] (c1)--(c2); \draw[->] (c2)--node[right]{$F(x)$}(s); \draw[->] (s)--(r); \draw[->] (r)--(y);
+  \draw[->,rojo,thick] ([yshift=-0.12cm]x.south) -- ++(1.8,0) |- node[pos=0.25,right]{identidad} (s.east);
+  \node[above=0.1cm of x,font=\sffamily\small\bfseries] {Bloque residual};
+\end{tikzpicture}
+\hspace{1.2cm}
+\begin{tikzpicture}[>=Stealth,font=\sffamily\scriptsize,node distance=0.35cm,
+  l/.style={draw,fill=azulclaro,rounded corners=2pt,minimum width=2.9cm,minimum height=0.55cm}]
+  \node (x) {$x$ (256 canales)};
+  \node[l,below=of x] (c1) {Conv $1\times1$, 64 (reduce)};
+  \node[l,below=of c1] (c2) {Conv $3\times3$, 64};
+  \node[l,below=of c2] (c3) {Conv $1\times1$, 256 (expande)};
+  \node[circle,draw,below=of c3,inner sep=1pt] (s) {$+$};
+  \node[below=0.25cm of s] (y) {ReLU $\to$ 256 canales};
+  \draw[->] (x)--(c1); \draw[->] (c1)--(c2); \draw[->] (c2)--(c3); \draw[->] (c3)--(s); \draw[->] (s)--(y);
+  \draw[->,rojo,thick] ([yshift=-0.12cm]x.south) -- ++(2.0,0) |- (s.east);
+  \node[above=0.1cm of x,font=\sffamily\small\bfseries] {Bloque \emph{bottleneck}};
+\end{tikzpicture}
+\caption{Bloque residual básico y bloque \emph{bottleneck} de ResNet50. Cada convolución lleva normalización por lotes (BN).}
+\label{fig:residual}
+\end{figure}
+
+Dos ventajas:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{La identidad es fácil}: si un bloque no aporta, basta con que sus pesos lleven $F(x)$ a cero.
+  \item \textbf{El gradiente fluye}: al derivar, $\partial H/\partial x = \partial F/\partial x + I$. El término $I$ deja pasar el gradiente a las primeras capas por los atajos.
+\end{enumerate}
+Con atajos, la red de 34 capas superó a la de 18 en ImageNet. Cuando $x$ y $F(x)$ no tienen la misma forma, el atajo usa una proyección con una convolución $1\times1$: $y=F(x)+W_s x$.
+
+\section{EfficientNet}
+
+EfficientNet (Tan y Le, 2019) partió de una pregunta: si se tiene más cómputo, ¿conviene hacer la red más profunda, más ancha (más canales) o darle imágenes de mayor resolución? Su respuesta es el \textbf{escalamiento compuesto}: crecer las tres dimensiones a la vez con una proporción fija controlada por un coeficiente $\phi$. La red base, B0, se diseñó con búsqueda automática de arquitecturas; B1 a B7 son versiones escaladas. EfficientNet-B0 tiene 237 capas y B7, 813, pero todas se construyen con unos cuantos módulos (los que se vieron en la clase 22):
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Tallo} (\emph{stem}): entrada, reescalado, normalización, relleno de ceros, Conv2D, BN y activación.
+  \item \textbf{Bloque MBConv} (\emph{mobile inverted bottleneck}): una $1\times1$ que \emph{expande} los canales, una \textbf{convolución de profundidad} (\emph{depthwise}) $3\times3$ o $5\times5$, un bloque \textbf{Squeeze-and-Excitation}, una $1\times1$ que \emph{proyecta} a pocos canales y, si las formas coinciden, un atajo residual con \emph{dropout}. Es un bottleneck ``invertido'': ancho en medio y angosto en los extremos.
+  \item \textbf{Cabeza}: Conv $1\times1$, GAP y la capa de clasificación.
+\end{itemize}
+
+B0 tiene unos 5.3 millones de parámetros con su clasificador de ImageNet (4 millones sin él) y supera en exactitud a ResNet50, con la quinta parte de los parámetros.
+
+\subsection{Dos piezas clave}
+
+\textbf{Convolución separable en profundidad.} Una convolución normal de $3\times3$ de $C$ a $F$ canales tiene $9CF$ pesos. La versión separable la divide en un filtro $3\times3$ por canal ($9C$) y una $1\times1$ que mezcla canales ($CF$). Con $C=F=128$: $147\,456$ pesos contra $1152+16\,384=17\,536$, unas 8 veces menos.
+
+\textbf{Squeeze-and-Excitation (SE).} Aprende cuánto importa cada canal: se comprime cada mapa a un número con GAP (\emph{squeeze}), dos capas densas producen un peso entre 0 y 1 por canal (\emph{excitation}, con sigmoide) y se multiplica cada mapa por su peso. La red resalta los canales útiles para la imagen actual y atenúa los demás.
+
+\section{La red multirruta de clase}
+
+En la clase 24 se construyó una arquitectura propia para clasificar manzanas, \emph{MultiPath-AppleNet}, entrenada desde cero. Su bloque básico procesa la entrada por \textbf{cinco rutas en paralelo}, cada una con un campo receptivo distinto (Figura~\ref{fig:multirruta}):
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Ruta} & \textbf{Capas} & \textbf{Qué capta}\\
+\midrule
+r1 & Conv $1\times1$ & información puntual (color)\\
+r2 & Conv $1\times1$ $\to$ $3\times3$ & textura local\\
+r3 & Conv $1\times1$ $\to$ $3\times3$ $\to$ $3\times3$ & contexto medio (equivale a $5\times5$)\\
+r4 & Conv $3\times3$ con dilatación 2 & contexto amplio al mismo costo\\
+r5 & AvgPool $3\times3$ $\to$ Conv $1\times1$ & resumen suavizado de la vecindad\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\sffamily\scriptsize,
+  l/.style={draw,fill=azulclaro,rounded corners=2pt,text width=1.9cm,minimum height=0.9cm,align=center}]
+  \node (x) at (0,0) {$x$};
+  \foreach \i/\t in {1/{r1\\$1\times1$},2/{r2\\$1\times1\to3\times3$},3/{r3\\$1\times1\to3\times3\to3\times3$},4/{r4\\$3\times3$, $d=2$},5/{r5\\AvgPool $\to1\times1$}}
+    \node[l] (r\i) at (-6.9+2.3*\i,-1.5) {\t};
+  \node[draw,fill=ambarclaro,rounded corners=2pt,minimum width=11cm] (cat) at (0,-2.9) {Concatenar};
+  \node[draw,fill=ambarclaro,rounded corners=2pt,minimum width=3cm] (proj) at (0,-3.6) {Conv $1\times1$ + BN};
+  \node[circle,draw,inner sep=1pt] (s) at (0,-4.35) {$+$};
+  \node[draw,fill=verdeclaro,rounded corners=2pt] (relu) at (0,-5.0) {ReLU};
+  \node[draw,fill=rojoclaro,rounded corners=2pt] (se) at (0,-5.65) {Bloque SE};
+  \foreach \i in {1,...,5} {\draw[->] (x)--(r\i.north); \draw[->] (r\i.south)--(r\i.south|-cat.north);}
+  \draw[->] (cat)--(proj); \draw[->] (proj)--(s); \draw[->] (s)--(relu); \draw[->] (relu)--(se); \draw[->] (se)--++(0,-0.6);
+  \draw[->,rojo,thick] (x.east) -- (6.3,0) |- (s.east);
+  \node[rojo,align=left,anchor=west] at (6.4,-3.0) {atajo};
+  \node[rojo,align=center,anchor=south] at (3.4,-4.33) {Conv $1\times1$ si cambian los canales};
+\end{tikzpicture}
+\caption{Bloque multirruta: cinco rutas en paralelo, fusión, atajo residual y atención SE.}
+\label{fig:multirruta}
+\end{figure}
+
+El modelo completo tiene un tallo que lleva la imagen de $256\times256$ a $64\times64$, cuatro etapas de bloques multirruta separadas por max pooling ($64\to32\to16\to8$) y una \textbf{cabeza de fusión multinivel} que concatena el GAP de las etapas 2, 3 y 4 y el \emph{global max pooling} de la etapa 4, seguida de BN, \emph{dropout} de 0.4, una densa de 256 con L2, \emph{dropout} de 0.3 y la salida \texttt{softmax}. Todas las convoluciones usan BN y una pequeña regularización L2. Tiene 1.4 millones de parámetros, cien veces menos que la VGG16 con cabeza densa de la clase 23. Se entrenó con Adam ($10^{-3}$), hasta 80 épocas, con \texttt{ModelCheckpoint}, \texttt{EarlyStopping} (paciencia 15) y \texttt{ReduceLROnPlateau}.
+
+\subsection{Qué tiene de cada familia}
+
+\begin{itemize}[leftmargin=*]
+  \item Las rutas en paralelo vienen de \textbf{Inception} (GoogLeNet, 2015).
+  \item La suma con el atajo y la proyección $1\times1$ cuando cambian los canales es la idea de \textbf{ResNet}: el bloque multirruta \emph{ya es un bloque residual}.
+  \item El bloque SE es el mismo de \textbf{EfficientNet} y de SE-ResNet.
+\end{itemize}
+
+La diferencia de estrategia frente a ResNet (profundidad contra anchura) se analiza en la Tarea 10 (sección~\ref{sec:tarea10}).
+
+\begin{lstlisting}
+def bloque_multirruta(x, f, canales_salida, nombre):
+    r1 = conv_bn_relu(x, f, 1)
+    r2 = conv_bn_relu(conv_bn_relu(x, f, 1), f, 3)
+    r3 = conv_bn_relu(conv_bn_relu(conv_bn_relu(x, f, 1), f, 3), f, 3)
+    r4 = conv_bn_relu(x, f, 3, dilatacion=2)
+    r5 = conv_bn_relu(layers.AveragePooling2D(3, strides=1, padding='same')(x), f, 1)
+    fusion = layers.Concatenate()([r1, r2, r3, r4, r5])
+    fusion = layers.BatchNormalization()(layers.Conv2D(canales_salida, 1, use_bias=False)(fusion))
+    atajo = x
+    if x.shape[-1] != canales_salida:                 # proyección (opción B de ResNet)
+        atajo = layers.BatchNormalization()(layers.Conv2D(canales_salida, 1, use_bias=False)(x))
+    salida = layers.Activation('relu')(layers.Add()([fusion, atajo]))   # F(x) + x
+    return se_block(salida)
+\end{lstlisting}
+
+\section{Tarea 10: el modelo residual ResNet50, ¿qué cambia?}\label{sec:tarea10}
+
+\subsection{Planteamiento}
+
+La Tarea 10 pidió estudiar ResNet50 y explicar qué cambia respecto a VGG16 y respecto al bloque multirruta de la clase 24. Esta sección resume el trabajo; el texto completo, con los diagramas de cada bloque y de las redes completas, está en el Apéndice~\ref{ap:tarea10}.
+
+\subsection{ResNet50}
+
+ResNet fue propuesta por He, Zhang, Ren y Sun (Microsoft Research) en \emph{Deep Residual Learning for Image Recognition} (arXiv, diciembre de 2015; CVPR 2016). Con un conjunto de redes residuales ganaron la clasificación de ILSVRC 2015 con 3.57\,\% de error top-5, además de detección y localización en ImageNet y detección y segmentación en COCO. El número indica las capas con pesos; el artículo presenta versiones de 18, 34, 50, 101 y 152.
+
+Los números de la degradación son elocuentes: en ImageNet la red plana de 34 capas tuvo 28.54\,\% de error top-1, peor que la de 18 (27.94\,\%). Con atajos el orden se invierte: ResNet-34 llegó a 25.03\,\% y ResNet-18 a 27.88\,\%. El argumento de los autores es que una red de 34 capas siempre podría igualar a una de 18 si las capas extra copiaran su entrada; que no lo logre indica que a las capas no lineales les cuesta aprender la identidad, y el atajo se la regala.
+
+Desde ResNet50 se usa el bloque \emph{bottleneck} (Figura~\ref{fig:residual}): una $1\times1$ reduce los canales, una $3\times3$ procesa con cuatro veces menos canales y otra $1\times1$ los expande. Cada convolución lleva BN; todas menos la última llevan ReLU, y la última ReLU va después de la suma. Cuando el atajo debe cambiar canales o tamaño se usa una proyección $1\times1$ (``opción B'' del artículo).
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Etapa & Salida & Composición\\
+\midrule
+conv1 & $112\times112\times64$ & Conv $7\times7$, 64 filtros, paso 2\\
+conv2\_x & $56\times56\times256$ & MaxPool $3\times3$ paso 2 y \textbf{3 bloques} $[1\times1,64;\ 3\times3,64;\ 1\times1,256]$\\
+conv3\_x & $28\times28\times512$ & \textbf{4 bloques} $[1\times1,128;\ 3\times3,128;\ 1\times1,512]$\\
+conv4\_x & $14\times14\times1024$ & \textbf{6 bloques} $[1\times1,256;\ 3\times3,256;\ 1\times1,1024]$\\
+conv5\_x & $7\times7\times2048$ & \textbf{3 bloques} $[1\times1,512;\ 3\times3,512;\ 1\times1,2048]$\\
+Cabeza & $1\times1\times1000$ & Global Average Pooling, densa de 1000 y \texttt{softmax}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Capas con pesos: $1 + 16\times3 + 1 = 50$ (las proyecciones de los atajos no se cuentan). No hay max pooling entre etapas: el tamaño se reduce a la mitad con convoluciones de paso 2 en el primer bloque de conv3, conv4 y conv5. En total, unos 25.6 millones de parámetros y 3.8 mil millones de FLOPs por imagen de $224\times224$.
+
+En Keras se carga igual que VGG16, y su \texttt{preprocess\_input} usa el mismo modo \emph{caffe} (RGB a BGR y resta de la media de ImageNet, sin dividir entre 255), así que \textbf{no se debe usar} \texttt{rescale=1./255}. Para el ajuste fino de la última etapa se descongela desde \texttt{conv5\_block1}, manteniendo congeladas las capas BN.
+
+\begin{lstlisting}
+from tensorflow.keras.applications import ResNet50
+from tensorflow.keras.applications.resnet50 import preprocess_input
+base = ResNet50(include_top=False, weights='imagenet', input_shape=(224, 224, 3))
+base.trainable = False
+\end{lstlisting}
+
+\subsection{Qué cambia respecto a VGG16}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Aspecto} & \textbf{VGG16} & \textbf{ResNet50} & \textbf{Qué cambia}\\
+\midrule
+Conexiones & En serie & Con atajos $F(x)+x$ & El cambio principal: evita la degradación\\
+Capas con pesos & 16 & 50 & Más del triple de profundidad\\
+Bloque & Conv $3\times3$ apiladas & Bottleneck $1\times1\to3\times3\to1\times1$ & La $1\times1$ abarata la $3\times3$\\
+Normalización & No & BN tras cada convolución & Entrenamiento estable\\
+Reducción & MaxPooling por bloque & Convolución con paso 2 & La red aprende a reducir\\
+Cabeza & Flatten $\to$ 4096 $\to$ 4096 $\to$ 1000 & GAP $\to$ 1000 & Desaparecen las densas gigantes\\
+Parámetros & $\approx138$ millones & $\approx25.6$ millones & Unas 5 veces menos\\
+FLOPs ($224\times224$) & 15.3 mil millones & 3.8 mil millones & Unas 4 veces menos cómputo\\
+Error ImageNet (top-1/top-5) & 28.1\,\% / 9.3\,\% & 22.9\,\% / 6.7\,\% & Más precisa\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Dónde están los parámetros.} En VGG16 las tres densas suman unos 124 de sus 138 millones de parámetros; solo la primera, que conecta 25\,088 valores con 4096 neuronas, tiene unos 103 millones. El Global Average Pooling promedia cada uno de los 2048 mapas finales en un número, y la densa final queda con 2 millones. Es la misma lección del conteo de CIFAR-10 (capítulo~\ref{cap:cnn}) y de VGG16 en manzanas (capítulo~\ref{cap:transferencia}). En la práctica, ResNet50 ocupa menos memoria y es más rápida que VGG16 aunque sea más profunda, y como extractor de características preentrenado suele dar mejores resultados.
+
+\subsection{Qué cambia respecto al bloque multirruta}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Aspecto} & \textbf{Bloque multirruta (clase)} & \textbf{Bottleneck (ResNet50)}\\
+\midrule
+Rutas & 5 en paralelo, que se concatenan & 1\\
+Conexión residual & \texttt{Add} con atajo (proyección $1\times1$ si cambian los canales) & \texttt{Add} con atajo (proyección $1\times1$ si cambian canales o tamaño)\\
+Escalas por bloque & Varias a la vez ($1\times1$, $3\times3$, $\approx5\times5$, dilatada, pooling) & Una ($3\times3$); el campo receptivo crece al apilar bloques\\
+Papel de la $1\times1$ final & Fusionar las rutas y ajustar canales para sumar & Expandir los canales $\times4$ para sumar\\
+Atención & Bloque SE al final & No tiene\\
+Estrategia & Red \textbf{ancha}, pocos bloques & Red \textbf{profunda}, 16 bloques sencillos\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+El bloque de clase \textbf{ya es un bloque residual}: usa la misma idea de ResNet, pero cambia lo que hay dentro de $F(x)$. En ResNet, $F(x)$ es una sola ruta y la red gana capacidad apilando bloques; en el multirruta, $F(x)$ son cinco rutas de distinta escala y la red gana capacidad haciendo cada bloque más ancho. El SE también se ha combinado con ResNet: SE-ResNet-50 (Hu et al., 2018) mejoró la precisión de la red original.
+
+\subsection{Conclusión}
+
+ResNet50 es una CNN de 50 capas formada por 16 bloques bottleneck con conexiones residuales $y=F(x)+x$. Frente a VGG16 agrega atajos que resuelven la degradación, normaliza cada convolución, reduce el tamaño con convoluciones de paso 2 y cambia las densas gigantes por Global Average Pooling: el resultado es una red tres veces más profunda, cinco veces más ligera y más precisa. Frente al bloque multirruta, las dos son residuales; ResNet apuesta por la profundidad y el multirruta por la anchura y la atención por canal.
+
+\begin{tarea}{Archivos de la Tarea 10}
+Texto completo en el Apéndice~\ref{ap:tarea10}; diagramas en TikZ y PlotNeuralNet en el repositorio.\\[4pt]
+\github{Tarea\%2010}{Tarea 10/README.md}
+\end{tarea}
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item Degradación: las redes planas muy profundas entrenan peor. ResNet lo resuelve con atajos $y=F(x)+x$.
+  \item Bottleneck: $1\times1$ reduce, $3\times3$ procesa, $1\times1$ expande.
+  \item Global Average Pooling sustituye al \emph{flatten} y elimina la mayor parte de los parámetros.
+  \item EfficientNet: escalamiento compuesto, bloques MBConv con convoluciones de profundidad y SE.
+  \item La red multirruta combina Inception (rutas paralelas), ResNet (atajo) y SE (atención por canal).
+\end{itemize}
+\end{ideas}
+
+\begin{codigo}
+\colab{Codigos_de_clase/Clase24_Manzanas_MultiRuta.ipynb}{Clase24\_Manzanas\_MultiRuta.ipynb}\\[3pt]
+\colab{Codigos_de_clase/Clase20_Manzanas_preparacion_de_datos.ipynb}{Clase20\_Manzanas\_preparacion\_de\_datos.ipynb}
+\end{codigo}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Sumar tensores con distinto número de canales en un atajo sin proyección $1\times1$.
+  \item Poner la ReLU antes de la suma en el bloque residual (en ResNet va después).
+  \item Pensar que más capas siempre es mejor sin atajos ni normalización.
+  \item Entrenar EfficientNet con píxeles en $[0,1]$: en Keras normaliza internamente y espera 0--255.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item Explica con el gradiente por qué los atajos facilitan entrenar redes profundas.
+  \item Cuenta las capas con pesos de ResNet50.
+  \item ¿Cuántos pesos ahorra una convolución separable de $3\times3$ de 64 a 64 canales?
+  \item ¿Qué ruta del bloque multirruta tiene el campo receptivo más grande y por qué?
+\end{enumerate}
+\end{repaso}

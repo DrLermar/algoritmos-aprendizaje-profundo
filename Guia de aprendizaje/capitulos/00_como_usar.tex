@@ -1,0 +1,134 @@
+\chapter{Cómo usar esta guía}
+
+Esta bitácora reúne lo que se vio en las 24 sesiones del curso \emph{Algoritmos de Aprendizaje Profundo}, las diez tareas y el trabajo final. Está escrita para volver a ella después del curso y reaprender un tema sin tener que reconstruirlo desde las fotografías de las diapositivas o desde los notebooks sueltos.
+
+\section*{Organización}
+
+El curso avanzó en cuatro bloques, y así está organizada la guía:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Fundamentos} (capítulos 1 a 4). Qué es aprender a partir de datos, el perceptrón, el aprendizaje supervisado y la retropropagación en el perceptrón multicapa.
+  \item \textbf{Redes neuronales en hardware y control inteligente} (capítulos 5 a 8). Cómo una neurona se vuelve un circuito con amplificadores operacionales, cómo una red resuelve tablas de verdad de controladores, la lógica difusa y el control de un invernadero.
+  \item \textbf{Visión por computadora y redes convolucionales} (capítulos 9 a 13). La imagen digital, la convolución, las CNN, la regularización y los optimizadores, el aprendizaje por transferencia y las arquitecturas modernas (VGG16, ResNet, EfficientNet y la red multirruta de clase).
+  \item \textbf{Investigación} (capítulos 14 y 15). El diseño de experimentos, la estructura de un artículo científico y el trabajo final sobre enfermedades del aguacate.
+\end{enumerate}
+
+\section*{Estructura de cada capítulo}
+
+Cada capítulo empieza con una franja verde que indica las clases que cubre y sus fechas. Después vienen la explicación del tema y los ejemplos resueltos con números. Las tareas del curso aparecen como secciones propias dentro del capítulo de su tema (\emph{Tarea~N: \ldots}), con su planteamiento, procedimiento, resultados y conclusión, y terminan con un recuadro que enlaza a sus archivos:
+
+\begin{tarea}{Archivos de la tarea}
+Enlaces a los notebooks, hojas de cálculo, modelos o videos de la tarea en el repositorio.
+\end{tarea}
+
+Al final de cada capítulo hay cuatro elementos que se repiten:
+
+\begin{ideas}
+Lo indispensable del capítulo en pocas líneas. Si solo hay tiempo de leer una cosa, que sea esta caja.
+\end{ideas}
+
+\begin{codigo}[Código de la clase]
+Los notebooks que se usaron en la sesión. El botón \colabbtn{} abre el notebook directamente en Google Colab y el botón \ghbtn{} abre la carpeta del repositorio.
+\end{codigo}
+
+\begin{errores}
+Equivocaciones frecuentes al aplicar el tema.
+\end{errores}
+
+\begin{repaso}
+Preguntas para comprobar que el tema quedó claro.
+\end{repaso}
+
+\section*{Sobre los enlaces a Google Colab}
+
+Los botones de Colab abren los notebooks desde el repositorio de GitHub del curso:
+\begin{center}\href{\repourl}{\texttt{github.com/DrLermar/algoritmos-aprendizaje-profundo}}\end{center} Los códigos que se vieron en clase están en la carpeta \texttt{Codigos\_de\_clase/}; los de las tareas, en la carpeta de cada tarea. Varios notebooks de clase cargan datos desde Google Drive o desde un archivo que se sube a la sesión (por ejemplo \texttt{housing.csv}, el conjunto de perros y gatos o el de manzanas). Para ejecutarlos hay que tener esos datos; para \emph{leerlos}, basta con abrirlos, porque conservan sus salidas.
+
+\section*{Bitácora de clases}\addcontentsline{toc}{section}{Bitácora de clases}
+
+La Tabla~\ref{tab:bitacora} es el registro de las sesiones, tomado del cuaderno del curso. La última columna indica en qué capítulo se desarrolla cada clase.
+
+{\small
+\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{@{}c l >{\raggedright\arraybackslash}p{6.6cm} >{\raggedright\arraybackslash}p{3.0cm} c@{}}
+\caption{Bitácora de las sesiones del curso.}\label{tab:bitacora}\\
+\toprule
+\textbf{Clase} & \textbf{Fecha} & \textbf{Tema} & \textbf{Tarea o código} & \textbf{Cap.}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Clase} & \textbf{Fecha} & \textbf{Tema} & \textbf{Tarea o código} & \textbf{Cap.}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1  & 17/08 & Introducción a los algoritmos de aprendizaje profundo & Regresión, árboles, K-Means & \ref{cap:intro}\\
+2  & 20/08 & La IA en la agricultura de precisión & --- & \ref{cap:intro}\\
+3  & 24/08 & El perceptrón y los problemas linealmente separables & Tarea 1 & \ref{cap:perceptron}\\
+4  & 27/08 & Aprendizaje supervisado \emph{off-line} & --- & \ref{cap:supervisado}\\
+5  & 31/08 & Perceptrón multicapa & Tarea 2 & \ref{cap:mlp}\\
+6  & 03/09 & Computación analógica: amplificador inversor & --- & \ref{cap:hardware}\\
+7  & 10/09 & Amplificador sumador y comparador & Tareas 3 y 4 & \ref{cap:hardware}\\
+8  & 17/09 & Introducción al \emph{deep learning} y a las redes neuronales & XOR en Keras & \ref{cap:mlp}\\
+9  & 21/09 & Controladores neuronales y sistemas binarios & Tarea 5, carrito & \ref{cap:controladores}\\
+10 & 24/09 & Lógica difusa & Control difuso & \ref{cap:difusa}\\
+11 & 28/09 & Controladores difusos con MATLAB, Simulink, Arduino y Python & Tareas 6 y 7 & \ref{cap:difusa}\\
+12 & 01/10 & La imagen digital y la operación de convolución & --- & \ref{cap:imagen}\\
+13 & 05/10 & Controladores neuronales y procesamiento de imágenes para invernadero & Tarea 8, OpenCV & \ref{cap:imagen}, \ref{cap:invernadero}\\
+14 & 08/10 & Clasificación de imágenes con redes convolucionales & Lectura de artículo & \ref{cap:cnn}\\
+15 & 15/10 & Arquitecturas de redes convolucionales y cálculo de parámetros & CIFAR-10 & \ref{cap:cnn}\\
+16 & 19/10 & Control difuso con Arduino y MATLAB; clasificación con CNN & Perros y gatos & \ref{cap:difusa}, \ref{cap:regularizacion}\\
+17 & 22/10 & Regularización, optimizadores y métricas de evaluación & Tarea 9, perros y gatos & \ref{cap:regularizacion}\\
+18 & 26/10 & Aprendizaje por transferencia y ajuste fino & --- & \ref{cap:transferencia}\\
+19 & 29/10 & Transferencia y ajuste fino con VGG16 & Perros y gatos & \ref{cap:transferencia}\\
+20 & 05/11 & Regularización y diseño de experimentos & Manzanas (datos) & \ref{cap:experimentos}\\
+21 & 09/11 & Estructura del artículo científico & --- & \ref{cap:experimentos}\\
+22 & 16/11 & Planteamiento del problema y selección de arquitecturas & Tarea 10 & \ref{cap:arquitecturas}, \ref{cap:final}\\
+23 & 19/11 & Entrenamiento de VGG16 por ajuste fino & Manzanas VGG16 & \ref{cap:transferencia}\\
+24 & 26/11 & Implementación de una arquitectura propia & Manzanas multirruta & \ref{cap:arquitecturas}\\
+\end{longtable}}
+
+\section*{Tareas del curso}\addcontentsline{toc}{section}{Tareas del curso}
+
+Cada tarea está desarrollada dentro del capítulo del tema que trabaja, con su planteamiento, procedimiento, resultados y conclusión. Las Tareas 9 y 10, que son investigaciones largas, tienen un resumen en su capítulo y el texto completo en un apéndice.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}X c c@{}}
+\toprule
+\textbf{Tarea} & \textbf{Contenido} & \textbf{Sección} & \textbf{Pág.}\\
+\midrule
+1  & Perceptrón que aprende la función NAND, calculado en Excel & \ref{sec:tarea1} & \pageref{sec:tarea1}\\
+2  & Cálculo a mano de un perceptrón multicapa con retropropagación & \ref{sec:tarea2} & \pageref{sec:tarea2}\\
+3  & Red neuronal XOR entrenada en Colab e implementada con amplificadores & \ref{sec:tarea3} & \pageref{sec:tarea3}\\
+4  & Neurona NAND armada en protoboard, con video del circuito & \ref{sec:tarea4} & \pageref{sec:tarea4}\\
+5  & Controlador neuronal de navegación de un robot agrícola (576 estados) & \ref{sec:tarea5} & \pageref{sec:tarea5}\\
+6  & Controlador difuso de iluminación con MATLAB, Simulink y Arduino & \ref{sec:tarea6} & \pageref{sec:tarea6}\\
+7  & Control difuso de un invernadero: de MATLAB a Python & \ref{sec:tarea7} & \pageref{sec:tarea7}\\
+8  & Control neuronal de un invernadero hidropónico & \ref{sec:tarea8} & \pageref{sec:tarea8}\\
+9  & Optimizadores en redes neuronales (texto completo: Apéndice~\ref{ap:tarea9}) & \ref{sec:tarea9} & \pageref{sec:tarea9}\\
+10 & Modelo residual ResNet50: qué cambia frente a VGG16 y la red multirruta (texto completo: Apéndice~\ref{ap:tarea10}) & \ref{sec:tarea10} & \pageref{sec:tarea10}\\
+TF & Trabajo final: enfermedades del fruto de aguacate sin fuga de datos & Cap.~\ref{cap:final} & \pageref{cap:final}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{Notación}\addcontentsline{toc}{section}{Notación}
+
+\begin{center}
+\small
+\begin{tabular}{@{}cl@{\hspace{1.5em}}cl@{}}
+\toprule
+\textbf{Símbolo} & \textbf{Significado} & \textbf{Símbolo} & \textbf{Significado}\\
+\midrule
+$\mathbf{p}$, $\mathbf{x}$ & vector de entrada & $\eta$, $\alpha$ & tasa de aprendizaje\\
+$\mathbf{w}$, $W$ & pesos & $b$ & sesgo (\emph{bias})\\
+$n$ & entrada neta $\mathbf{w}^\top\mathbf{p}+b$ & $f(\cdot)$ & función de activación\\
+$a$, $\hat y$ & salida de la red & $t$, $y$ & salida deseada (\emph{target})\\
+$e = t-a$ & error & $L$, $J$ & función de pérdida o de costo\\
+$\mu_A(x)$ & grado de pertenencia a $A$ & $*$ & convolución\\
+$N, K, P, S$ & entrada, filtro, relleno y paso & TP, FP, FN, TN & conteos de la matriz de confusión\\
+\bottomrule
+\end{tabular}
+\end{center}

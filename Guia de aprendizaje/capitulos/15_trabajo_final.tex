@@ -1,0 +1,164 @@
+\chapter{Trabajo final: enfermedades del fruto de aguacate}\label{cap:final}
+
+\clases{Clase 22 · 16 de noviembre de 2026 · Planteamiento del problema y selección de arquitecturas\\
+Trabajo final del curso · entrega de diciembre de 2026}
+
+Este capítulo resume el trabajo final como un caso de estudio que integra casi todo el curso: CNN, transferencia y ajuste fino, regularización, métricas por clase, diseño de experimentos y redacción del artículo.
+
+\section{Planteamiento del problema}
+
+La antracnosis (\emph{Colletotrichum} spp.) y la roña (\emph{Elsinoë perseae}) son enfermedades fungosas que reducen la calidad del fruto de aguacate en poscosecha. Campos-Ferreira y González-Camacho (2021) reportaron 80\,\% de exactitud al clasificar frutos de aguacate cv.\ Fuerte como \textbf{sanos}, \textbf{con roña} o \textbf{con antracnosis} con una CNN entrenada desde cero.
+
+Al revisar sus datos se encontró el problema: su conjunto de 3983 imágenes contiene \textbf{siete versiones aumentadas de cada fotografía} (rotaciones y recortes), y se dividió al azar. Versiones de una misma foto podían quedar a la vez en entrenamiento y en validación, es decir, había \textbf{fuga de datos}. Las preguntas del trabajo fueron:
+
+\begin{enumerate}[leftmargin=*]
+  \item ¿Cuánto rinde la CNN original cuando se evalúa sin fuga?
+  \item ¿Las redes preentrenadas (VGG16 y EfficientNetB0) la superan con el mismo protocolo?
+  \item ¿Una arquitectura híbrida que fusione VGG16 y EfficientNetB0 mejora a la mejor de sus dos ramas?
+\end{enumerate}
+
+\section{Métodos}
+
+\subsection{Partición agrupada}
+
+Primero se reconstruyó qué imagen pertenecía a qué fotografía original: 566 fotografías únicas. Después se dividieron las \emph{fotografías} (no las imágenes), por clase, en 70/15/15 con semilla 42. Entrenamiento usa las siete versiones de cada foto; validación y prueba usan solo la original, para que cada fruto se evalúe una vez.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Partición & Sano & Roña & Antracnosis & Total\\
+\midrule
+Entrenamiento & 1232 (176) & 826 (118) & 714 (102) & 2772 (396)\\
+Validación & 38 & 25 & 22 & 85\\
+Prueba & 38 & 25 & 22 & 85\\
+\bottomrule
+\end{tabular}
+
+{\footnotesize Entre paréntesis, fotografías únicas.}
+\end{center}
+
+\subsection{Preprocesamiento y aumento}
+
+Imágenes de $224\times224$ ($300\times300$ para la CNN original). Aumento solo en entrenamiento: rotación de hasta 40$^\circ$, desplazamientos de 10\,\%, cizallamiento de 0.1, acercamiento de 15\,\% y espejos, rellenando con blanco (el color del fondo). Cada red recibió el preprocesamiento de su preentrenamiento: \texttt{preprocess\_input} para VGG16, píxeles 0--255 para EfficientNetB0 y reescalado a $[0,1]$ para la CNN original.
+
+\subsection{Arquitecturas}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X r@{}}
+\toprule
+\textbf{Modelo} & \textbf{Estructura} & \textbf{Parámetros}\\
+\midrule
+CNN original & 5 bloques Conv $3\times3$ + max pooling (8, 16, 32, 64, 64 filtros), Dense 128, dropout 0.3, Dense 32, softmax & 467\,219\\
+VGG16 & Base ImageNet + Flatten + Dense 256 + dropout 0.5 + softmax & 21\,138\,243\\
+EfficientNetB0 & Base ImageNet + GAP + dropout 0.3 + softmax & 4\,053\,414\\
+Híbrido & VGG16 y EfficientNetB0 en paralelo; cada rama: GAP $\to$ Dense 128 + BN; concatenar (256), dropout 0.4, softmax & 18\,995\,686\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\sffamily\scriptsize,
+  b/.style={draw,rounded corners=2pt,align=center,minimum height=0.75cm}]
+  \node[b,fill=ambarclaro] (in) {Imagen\\$224\times224\times3$\\(0--255)};
+  \node[b,fill=grisclaro,right=0.6cm of in,yshift=0.9cm] (pre) {RGB$\to$BGR\\$-$ media};
+  \node[b,fill=azulclaro,right=0.4cm of pre] (vgg) {VGG16};
+  \node[b,fill=azulclaro,right=1.95cm of in,yshift=-0.9cm,minimum width=1.3cm] (eff) {EfficientNetB0};
+  \node[b,fill=verdeclaro,right=0.4cm of vgg] (g1) {GAP\\512};
+  \node[b,fill=verdeclaro,right=0.4cm of g1] (d1) {Dense 128\\+ BN};
+  \node[b,fill=verdeclaro] (g2) at (g1|-eff) {GAP\\1280};
+  \node[b,fill=verdeclaro] (d2) at (d1|-eff) {Dense 128\\+ BN};
+  \node[b,fill=ambarclaro,right=0.6cm of d1,yshift=-0.9cm] (cat) {Concatenar\\256};
+  \node[b,fill=rojoclaro,right=0.4cm of cat] (out) {Dropout 0.4\\softmax (3)};
+  \draw[->] (in.east)--++(0.3,0)|-(pre); \draw[->] (in.east)--++(0.3,0)|-(eff);
+  \draw[->] (pre)--(vgg); \draw[->] (vgg)--(g1); \draw[->] (g1)--(d1); \draw[->] (eff)--(g2); \draw[->] (g2)--(d2);
+  \draw[->] (d1.east)--++(0.2,0)|-(cat); \draw[->] (d2.east)--++(0.2,0)|-(cat); \draw[->] (cat)--(out);
+\end{tikzpicture}
+\caption{Arquitectura híbrida VGG16 + EfficientNetB0. Proyectar ambas ramas a 128 valores evita que EfficientNetB0, con más canales, domine la fusión.}
+\label{fig:hibrido}
+\end{figure}
+
+La comparación del híbrido con VGG16 y EfficientNetB0 entrenados por separado funciona como \textbf{estudio de ablación}: dice si la fusión aporta algo más allá de la mejor rama.
+
+\subsection{Entrenamiento}
+
+Las redes preentrenadas se entrenaron en \textbf{dos fases} (capítulo~\ref{cap:transferencia}): en la fase 1 la base congelada y solo la cabeza nueva; en la fase 2 se descongelaron los bloques superiores (desde \texttt{block5\_conv1} en VGG16 y desde \texttt{block6a} en EfficientNetB0, sin descongelar las capas de BN) con una tasa 10 a 100 veces menor.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Modelo} & \textbf{Fase 1} & \textbf{Fase 2}\\
+\midrule
+CNN original (réplica fiel) & Adamax $10^{-3}$, 25 épocas, lote 128 & ---\\
+CNN original (protocolo del proyecto) & Adamax $10^{-3}$, hasta 80 épocas & ---\\
+VGG16 & RMSprop $10^{-4}$, hasta 15 épocas & RMSprop $10^{-5}$, hasta 40 épocas\\
+EfficientNetB0 & Adam $10^{-3}$, hasta 15 épocas & Adam $10^{-5}$, hasta 40 épocas\\
+Híbrido & Adam $10^{-3}$, hasta 25 épocas & Adam $10^{-5}$, hasta 40 épocas\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+En todos, salvo la réplica fiel: entropía cruzada categórica con pesos por clase, detención temprana, reducción de la tasa de aprendizaje y el modelo con menor pérdida de validación. Además se evaluaron todos los modelos en un \textbf{conjunto externo} de 100 imágenes etiquetadas a partir del repositorio público de los autores originales. Las diferencias entre modelos se probaron con McNemar (capítulo~\ref{cap:experimentos}).
+
+\section{Resultados}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X cccc@{}}
+\toprule
+\textbf{Modelo} & \shortstack{\textbf{Exactitud}\\\textbf{prueba (85)}} & \textbf{F1 macro} & \shortstack{\textbf{Antracnosis}\\\textbf{detectada}} & \shortstack{\textbf{Exactitud}\\\textbf{externa (100)}}\\
+\midrule
+EfficientNetB0 & \textbf{0.847} & \textbf{0.840} & \textbf{16/22} & 0.71\\
+Híbrido VGG16 + EfficientNetB0 & 0.835 & 0.829 & 14/22 & 0.70\\
+VGG16 & 0.824 & 0.810 & 14/22 & \textbf{0.72}\\
+CNN original (réplica fiel) & 0.788 & 0.767 & 11/22 & 0.62\\
+CNN original (protocolo del proyecto) & 0.765 & 0.755 & 12/22 & 0.62\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{itemize}[leftmargin=*]
+  \item Las redes preentrenadas superaron a la CNN original por 4 a 6 puntos y detectaron más casos de antracnosis, pero \textbf{ninguna diferencia fue estadísticamente significativa} (McNemar, $p\ge0.12$): con 85 fotografías, cada fruto vale 1.2 puntos.
+  \item Sin fuga, la CNN original rindió 78.8\,\%, cerca del 80\,\% reportado; la fuga afectó poco a ese modelo, pero invalida la evaluación.
+  \item El híbrido quedó entre sus dos ramas: fue el que mejor clasificó la roña (F1 de 0.96), pero no mejoró la antracnosis y, con casi cinco veces los parámetros de EfficientNetB0, se sobreajustó.
+  \item La \textbf{antracnosis} fue la clase más difícil para todos los modelos.
+  \item En el conjunto externo todos perdieron entre 10 y 17 puntos y la antracnosis se confundió sobre todo con roña: la exactitud interna es un límite superior del desempeño con frutos nuevos.
+\end{itemize}
+
+\section{Lecciones del trabajo final}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Revisar los datos antes que la arquitectura.} El hallazgo más importante no fue qué red gana, sino que la partición original no permitía medir nada.
+  \item \textbf{Comparar con el mismo protocolo}, incluyendo una réplica fiel del trabajo previo.
+  \item \textbf{Reportar por clase}: la exactitud global ocultaba que la antracnosis se detecta mal.
+  \item \textbf{Una diferencia no es una mejora} si la prueba estadística no la respalda.
+  \item \textbf{Validar fuera de la distribución}: un conjunto externo dice más sobre el uso real que la partición interna.
+  \item \textbf{Más grande no es mejor}: el híbrido, con más parámetros, no superó a EfficientNetB0.
+\end{enumerate}
+
+\begin{tarea}{Trabajo final · Clasificación de enfermedades del fruto de aguacate sin fuga de datos}
+Reporte en formato de artículo, código, particiones, resultados y diagramas.\\[4pt]
+\href{\repourl/blob/main/Trabajo\%20final/Reporte\%20Final/main.pdf}{\ghbtn}\ \ \texttt{\small Reporte Final/main.pdf}\\[3pt]
+\colab{Trabajo\%20final/01_VGG16.ipynb}{01\_VGG16.ipynb}\\[3pt]
+\colab{Trabajo\%20final/02_EfficientNet.ipynb}{02\_EfficientNet.ipynb}\\[3pt]
+\colab{Trabajo\%20final/03_Hibrido_VGG16_EfficientNet.ipynb}{03\_Hibrido\_VGG16\_EfficientNet.ipynb}\\[3pt]
+\colab{Trabajo\%20final/04_Comparacion.ipynb}{04\_Comparacion.ipynb}\\[3pt]
+\colab{Trabajo\%20final/05_CNN_Articulo.ipynb}{05\_CNN\_Articulo.ipynb}\\[3pt]
+\colab{Trabajo\%20final/06_Evaluacion_Externa.ipynb}{06\_Evaluacion\_Externa.ipynb}\\[4pt]
+{\footnotesize En Colab hay que elegir un entorno con GPU (T4). Cada notebook clona el repositorio y crea la partición; para una prueba rápida, \texttt{PRUEBA\_RAPIDA = True}.}
+\end{tarea}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item ¿Por qué una partición al azar produce fuga de datos en este conjunto?
+  \item ¿Por qué validación y prueba usan solo la imagen original de cada fotografía?
+  \item ¿Qué indica que el híbrido no supere a EfficientNetB0?
+  \item Si tuvieras que mejorar la detección de antracnosis, ¿qué harías primero: cambiar de arquitectura o conseguir más fotografías? Justifica.
+\end{enumerate}
+\end{repaso}

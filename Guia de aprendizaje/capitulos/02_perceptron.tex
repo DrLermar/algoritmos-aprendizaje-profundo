@@ -1,0 +1,278 @@
+\chapter{El perceptrón y los problemas linealmente separables}\label{cap:perceptron}
+
+\clases{Clase 3 · 24 de agosto de 2026 · El perceptrón y los problemas linealmente separables}
+
+\section{De la neurona biológica a la artificial}
+
+Una neurona biológica recibe señales por las dendritas, las integra en el cuerpo celular y, si el estímulo total supera un umbral, dispara un impulso por el axón. El perceptrón, propuesto por Frank Rosenblatt en 1958, copia esa idea con tres operaciones (Figura~\ref{fig:perceptron}):
+
+\begin{enumerate}[leftmargin=*]
+  \item Cada entrada $p_j$ se multiplica por un peso $w_j$, que indica qué tanto importa.
+  \item Se suman los productos y se agrega un sesgo $b$: la \textbf{entrada neta} $n = \sum_j w_jp_j + b = \mathbf{w}^\top\mathbf{p}+b$.
+  \item Una \textbf{función de activación} escalón decide la salida: $a = f(n)$.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+  ent/.style={circle,draw,fill=verdeclaro,minimum size=7mm,inner sep=0pt},
+  op/.style={draw,fill=ambarclaro,minimum size=9mm}]
+  \node[ent] (p1) at (0,1.4) {$p_1$};
+  \node[ent] (p2) at (0,0.3) {$p_2$};
+  \node at (0,-0.5) {$\vdots$};
+  \node[ent] (pr) at (0,-1.3) {$p_R$};
+  \node[op,circle] (s) at (3,0) {$\Sigma$};
+  \node[op] (f) at (5,0) {$f$};
+  \node (a) at (6.8,0) {$a$};
+  \draw[->] (p1) -- node[above,sloped,font=\scriptsize]{$w_1$} (s);
+  \draw[->] (p2) -- node[above,sloped,font=\scriptsize]{$w_2$} (s);
+  \draw[->] (pr) -- node[below,sloped,font=\scriptsize]{$w_R$} (s);
+  \node (uno) at (3,-1.8) {$1$};
+  \draw[->] (uno) -- node[right,font=\scriptsize]{$b$} (s);
+  \draw[->] (s) -- node[above]{$n$} (f);
+  \draw[->] (f) -- (a);
+  \node[font=\scriptsize\sffamily,gris] at (0,2.2) {Entradas};
+  \node[font=\scriptsize\sffamily,gris] at (3,0.9) {Suma};
+  \node[font=\scriptsize\sffamily,gris] at (5,0.9) {Activación};
+\end{tikzpicture}\hspace{1cm}
+\begin{tikzpicture}[font=\scriptsize]
+  \begin{axis}[width=4.6cm,height=3.6cm,axis lines=middle,xmin=-3,xmax=3,ymin=-1.5,ymax=1.5,
+    xtick=\empty,ytick={-1,1},xlabel=$n$,ylabel=$a$,title={\texttt{hardlims}}]
+    \addplot[azul,very thick] coordinates {(-3,-1) (0,-1)};
+    \addplot[azul,very thick] coordinates {(0,1) (3,1)};
+  \end{axis}
+\end{tikzpicture}
+\caption{Perceptrón de $R$ entradas y su función de activación escalón simétrica.}
+\label{fig:perceptron}
+\end{figure}
+
+Las dos funciones escalón que se usaron en el curso son
+\[
+\hardlim(n)=\begin{cases}1 & n\ge 0\\ 0 & n<0\end{cases}
+\qquad\qquad
+\hardlims(n)=\begin{cases}1 & n\ge 0\\ -1 & n<0\end{cases}
+\]
+En la Tarea 1 se usó una versión con umbral: la salida es 1 si la suma supera $t=0.5$. Es lo mismo que usar $\hardlim$ con un sesgo $b=-0.5$.
+
+\section{La frontera de decisión}
+
+Para dos entradas, la condición $n = w_1p_1 + w_2p_2 + b = 0$ es la ecuación de una recta. De un lado de la recta $n>0$ y el perceptrón responde 1; del otro, $n<0$ y responde 0 (o $-1$). Los pesos fijan la orientación de la recta (el vector $\mathbf{w}$ es perpendicular a ella y apunta hacia la región positiva) y el sesgo la desplaza.
+
+Un problema es \textbf{linealmente separable} cuando existe una recta (un hiperplano, en más dimensiones) que deja todas las clases 1 de un lado y todas las clases 0 del otro. AND, OR y NAND lo son; XOR no (Figura~\ref{fig:separables}). Un perceptrón de una sola capa solo puede resolver problemas linealmente separables. Minsky y Papert publicaron esta limitación en 1969, y el interés por las redes neuronales se estancó casi veinte años, hasta que la retropropagación permitió entrenar redes con capas ocultas (capítulo~\ref{cap:mlp}).
+
+\begin{figure}[H]
+\centering
+\newcommand{\compuerta}[5]{%
+\begin{tikzpicture}[font=\scriptsize,scale=1.05]
+  \draw[->] (-0.3,0)--(1.5,0) node[right]{$p_1$};
+  \draw[->] (0,-0.3)--(0,1.5) node[above]{$p_2$};
+  \foreach \x/\y/\c in {0/0/#1,1/0/#2,0/1/#3,1/1/#4}{
+    \ifnum\c=1 \fill[azul] (\x,\y) circle (3pt); \else \draw[rojo,thick,fill=white] (\x,\y) circle (3pt); \fi}
+  #5
+\end{tikzpicture}}
+\begin{tabular}{cccc}
+\compuerta{0}{0}{0}{1}{\draw[verdeuach,thick] (0.3,1.4)--(1.4,0.3);} &
+\compuerta{0}{1}{1}{1}{\draw[verdeuach,thick] (-0.2,0.7)--(0.7,-0.2);} &
+\compuerta{1}{1}{1}{0}{\draw[verdeuach,thick] (0.3,1.4)--(1.4,0.3);} &
+\compuerta{0}{1}{1}{0}{\draw[verdeuach,thick,dashed] (-0.2,0.7)--(0.7,-0.2); \draw[verdeuach,thick,dashed] (0.3,1.4)--(1.4,0.3); \node[rojo] at (0.75,1.75) {¿una sola recta?};}\\
+AND & OR & NAND & XOR
+\end{tabular}
+\caption{Puntos azules: salida 1; círculos rojos: salida 0. AND, OR y NAND se separan con una recta. XOR necesita dos rectas, es decir, una capa oculta.}
+\label{fig:separables}
+\end{figure}
+
+\section{La regla de aprendizaje del perceptrón}
+
+El perceptrón aprende comparando su salida $a$ con la salida deseada $t$ (\emph{target}). El error es
+\[
+e = t - a .
+\]
+\begin{itemize}[leftmargin=*]
+  \item Si $e=0$, acertó y no se cambia nada.
+  \item Si $e>0$, la salida fue demasiado baja: se \emph{suma} el patrón a los pesos para que $n$ crezca la próxima vez.
+  \item Si $e<0$, la salida fue demasiado alta: se \emph{resta} el patrón.
+\end{itemize}
+Las tres reglas se resumen en una sola expresión, con una tasa de aprendizaje $r$ (en clase, $r=1$):
+\[
+\boxed{\;\mathbf{w}^{\text{nuevo}} = \mathbf{w}^{\text{anterior}} + r\,e\,\mathbf{p}^\top,\qquad b^{\text{nuevo}} = b^{\text{anterior}} + r\,e\;}
+\]
+El sesgo se actualiza igual que un peso cuya entrada vale siempre 1. Por eso en la Tarea 1 se agregó la entrada constante $x_0=1$: el peso $w_0$ hace el papel del sesgo.
+
+El algoritmo presenta los patrones uno por uno; un recorrido completo por el conjunto de entrenamiento es una \textbf{época}. Se detiene cuando en una época completa no hay ningún error. Si el problema es linealmente separable, el \emph{teorema de convergencia del perceptrón} garantiza que esto ocurre en un número finito de pasos.
+
+\begin{ejemplo}[Ejemplo de clase: clasificación de cuatro puntos]
+Patrones y salidas deseadas:
+$\mathbf{p}_1=[2,\,1]^\top,\ t_1=1$;\quad
+$\mathbf{p}_2=[0,\,-1]^\top,\ t_2=1$;\quad
+$\mathbf{p}_3=[-2,\,1]^\top,\ t_3=-1$;\quad
+$\mathbf{p}_4=[0,\,2]^\top,\ t_4=-1$.
+Pesos iniciales $\mathbf{w}^0=[-0.7,\ 0.2]$, $b^0=0.5$, activación $\hardlims$.
+
+\textbf{Iteración 0, patrón $\mathbf{p}_1$.}
+$n = (-0.7)(2) + (0.2)(1) + 0.5 = -0.7 \Rightarrow a=-1$, $e = 1-(-1) = 2$.\\
+$\mathbf{w}^1 = [-0.7,\ 0.2] + 2[2,\ 1] = [3.3,\ 2.2]$, \quad $b^1 = 0.5 + 2 = 2.5$.
+
+\textbf{Patrón $\mathbf{p}_2$:} $n = 3.3(0)+2.2(-1)+2.5 = 0.3 \Rightarrow a=1$, $e=0$.\\
+\textbf{Patrón $\mathbf{p}_3$:} $n = 3.3(-2)+2.2(1)+2.5 = -1.9 \Rightarrow a=-1$, $e=0$.\\
+\textbf{Patrón $\mathbf{p}_4$:} $n = 3.3(0)+2.2(2)+2.5 = 6.9 \Rightarrow a=1$, $e=-2$.\\
+$\mathbf{w}^2 = [3.3,\ 2.2] - 2[0,\ 2] = [3.3,\ -1.8]$, \quad $b^2 = 2.5-2 = 0.5$.
+
+\textbf{Época 2:} con $\mathbf{w}=[3.3,\,-1.8]$ y $b=0.5$ las entradas netas son $5.3$, $2.3$, $-7.9$ y $-3.1$: los cuatro patrones quedan bien clasificados y el algoritmo termina. La frontera aprendida es la recta $3.3p_1 - 1.8p_2 + 0.5 = 0$.
+\end{ejemplo}
+
+\section{Tarea 1: la función NAND con un perceptrón}\label{sec:tarea1}
+
+\subsection{Planteamiento}
+
+La primera tarea consistió en entrenar a mano, en una hoja de cálculo, un perceptrón que realizara la función lógica NAND de dos entradas. La hoja permite ver cada operación del algoritmo, de modo que se entiende qué hace la regla de aprendizaje antes de dejarla en manos de una biblioteca.
+
+Los datos de partida fueron:
+\begin{itemize}[leftmargin=*]
+  \item Entradas $x_0$, $x_1$ y $x_2$, con $x_0=1$ constante (hace el papel del sesgo, por eso $b=0$).
+  \item Umbral $t=0.5$ y tasa de aprendizaje $r=0.1$.
+  \item Pesos iniciales $w_0=w_1=w_2=0$.
+  \item Conjunto de entrenamiento $\{((1,0,0),1),\ ((1,0,1),1),\ ((1,1,0),1),\ ((1,1,1),0)\}$.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{@{}ccc|c@{}}
+\toprule
+$x_0$ & $x_1$ & $x_2$ & $z$ (NAND)\\
+\midrule
+1&0&0&1\\ 1&0&1&1\\ 1&1&0&1\\ 1&1&1&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Procedimiento}
+
+Cada fila de la hoja corresponde a la presentación de un patrón. Las columnas se calculan en este orden:
+\begin{align*}
+c_i &= x_i\,w_i && \text{(sensor)}\\
+s &= c_0+c_1+c_2 && \text{(suma)}\\
+n &= \begin{cases}1 & s>t\\ 0 & s\le t\end{cases} && \text{(salida de la red)}\\
+e &= z-n && \text{(error)}\\
+d &= r\,e && \text{(corrección)}\\
+w_i^{\text{nuevo}} &= w_i + d\,x_i && \text{(pesos finales)}
+\end{align*}
+Los pesos finales de una fila se copian como pesos iniciales de la fila siguiente. Un recorrido por los cuatro patrones es una época.
+
+\subsection{Resultados}
+
+La tabla~\ref{tab:t1-completa} reproduce el entrenamiento completo. Los errores distintos de cero aparecen en negritas: son las únicas filas donde cambian los pesos.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{Entrenamiento del perceptrón NAND, fila por fila. Columnas $w_i$: pesos al inicio de la fila; $w_i'$: pesos al final.}
+\label{tab:t1-completa}
+\begin{tabular}{@{}c|ccc|c|ccc|ccc|c|c|c|c|ccc@{}}
+\toprule
+Ép. & $x_0$&$x_1$&$x_2$&$z$&$w_0$&$w_1$&$w_2$&$c_0$&$c_1$&$c_2$&$s$&$n$&$e$&$d$&$w_0'$&$w_1'$&$w_2'$\\
+\midrule
+\multirow{4}{*}{1} & 1 & 0 & 0 & 1 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0 & \textbf{1} & 0.1 & 0.1 & 0.0 & 0.0\\
+ & 1 & 0 & 1 & 1 & 0.1 & 0.0 & 0.0 & 0.1 & 0.0 & 0.0 & 0.1 & 0 & \textbf{1} & 0.1 & 0.2 & 0.0 & 0.1\\
+ & 1 & 1 & 0 & 1 & 0.2 & 0.0 & 0.1 & 0.2 & 0.0 & 0.0 & 0.2 & 0 & \textbf{1} & 0.1 & 0.3 & 0.1 & 0.1\\
+ & 1 & 1 & 1 & 0 & 0.3 & 0.1 & 0.1 & 0.3 & 0.1 & 0.1 & 0.5 & 0 & 0 & 0.0 & 0.3 & 0.1 & 0.1\\
+\midrule
+\multirow{4}{*}{2} & 1 & 0 & 0 & 1 & 0.3 & 0.1 & 0.1 & 0.3 & 0.0 & 0.0 & 0.3 & 0 & \textbf{1} & 0.1 & 0.4 & 0.1 & 0.1\\
+ & 1 & 0 & 1 & 1 & 0.4 & 0.1 & 0.1 & 0.4 & 0.0 & 0.1 & 0.5 & 0 & \textbf{1} & 0.1 & 0.5 & 0.1 & 0.2\\
+ & 1 & 1 & 0 & 1 & 0.5 & 0.1 & 0.2 & 0.5 & 0.1 & 0.0 & 0.6 & 1 & 0 & 0.0 & 0.5 & 0.1 & 0.2\\
+ & 1 & 1 & 1 & 0 & 0.5 & 0.1 & 0.2 & 0.5 & 0.1 & 0.2 & 0.8 & 1 & \textbf{$-$1} & $-$0.1 & 0.4 & 0.0 & 0.1\\
+\midrule
+\multirow{4}{*}{3} & 1 & 0 & 0 & 1 & 0.4 & 0.0 & 0.1 & 0.4 & 0.0 & 0.0 & 0.4 & 0 & \textbf{1} & 0.1 & 0.5 & 0.0 & 0.1\\
+ & 1 & 0 & 1 & 1 & 0.5 & 0.0 & 0.1 & 0.5 & 0.0 & 0.1 & 0.6 & 1 & 0 & 0.0 & 0.5 & 0.0 & 0.1\\
+ & 1 & 1 & 0 & 1 & 0.5 & 0.0 & 0.1 & 0.5 & 0.0 & 0.0 & 0.5 & 0 & \textbf{1} & 0.1 & 0.6 & 0.1 & 0.1\\
+ & 1 & 1 & 1 & 0 & 0.6 & 0.1 & 0.1 & 0.6 & 0.1 & 0.1 & 0.8 & 1 & \textbf{$-$1} & $-$0.1 & 0.5 & 0.0 & 0.0\\
+\midrule
+\multirow{4}{*}{4} & 1 & 0 & 0 & 1 & 0.5 & 0.0 & 0.0 & 0.5 & 0.0 & 0.0 & 0.5 & 0 & \textbf{1} & 0.1 & 0.6 & 0.0 & 0.0\\
+ & 1 & 0 & 1 & 1 & 0.6 & 0.0 & 0.0 & 0.6 & 0.0 & 0.0 & 0.6 & 1 & 0 & 0.0 & 0.6 & 0.0 & 0.0\\
+ & 1 & 1 & 0 & 1 & 0.6 & 0.0 & 0.0 & 0.6 & 0.0 & 0.0 & 0.6 & 1 & 0 & 0.0 & 0.6 & 0.0 & 0.0\\
+ & 1 & 1 & 1 & 0 & 0.6 & 0.0 & 0.0 & 0.6 & 0.0 & 0.0 & 0.6 & 1 & \textbf{$-$1} & $-$0.1 & 0.5 & $-$0.1 & $-$0.1\\
+\midrule
+\multirow{4}{*}{5} & 1 & 0 & 0 & 1 & 0.5 & $-$0.1 & $-$0.1 & 0.5 & 0.0 & 0.0 & 0.5 & 0 & \textbf{1} & 0.1 & 0.6 & $-$0.1 & $-$0.1\\
+ & 1 & 0 & 1 & 1 & 0.6 & $-$0.1 & $-$0.1 & 0.6 & 0.0 & $-$0.1 & 0.5 & 0 & \textbf{1} & 0.1 & 0.7 & $-$0.1 & 0.0\\
+ & 1 & 1 & 0 & 1 & 0.7 & $-$0.1 & 0.0 & 0.7 & $-$0.1 & 0.0 & 0.6 & 1 & 0 & 0.0 & 0.7 & $-$0.1 & 0.0\\
+ & 1 & 1 & 1 & 0 & 0.7 & $-$0.1 & 0.0 & 0.7 & $-$0.1 & 0.0 & 0.6 & 1 & \textbf{$-$1} & $-$0.1 & 0.6 & $-$0.2 & $-$0.1\\
+\midrule
+\multirow{4}{*}{6} & 1 & 0 & 0 & 1 & 0.6 & $-$0.2 & $-$0.1 & 0.6 & 0.0 & 0.0 & 0.6 & 1 & 0 & 0.0 & 0.6 & $-$0.2 & $-$0.1\\
+ & 1 & 0 & 1 & 1 & 0.6 & $-$0.2 & $-$0.1 & 0.6 & 0.0 & $-$0.1 & 0.5 & 0 & \textbf{1} & 0.1 & 0.7 & $-$0.2 & 0.0\\
+ & 1 & 1 & 0 & 1 & 0.7 & $-$0.2 & 0.0 & 0.7 & $-$0.2 & 0.0 & 0.5 & 0 & \textbf{1} & 0.1 & 0.8 & $-$0.1 & 0.0\\
+ & 1 & 1 & 1 & 0 & 0.8 & $-$0.1 & 0.0 & 0.8 & $-$0.1 & 0.0 & 0.7 & 1 & \textbf{$-$1} & $-$0.1 & 0.7 & $-$0.2 & $-$0.1\\
+\midrule
+\multirow{4}{*}{7} & 1 & 0 & 0 & 1 & 0.7 & $-$0.2 & $-$0.1 & 0.7 & 0.0 & 0.0 & 0.7 & 1 & 0 & 0.0 & 0.7 & $-$0.2 & $-$0.1\\
+ & 1 & 0 & 1 & 1 & 0.7 & $-$0.2 & $-$0.1 & 0.7 & 0.0 & $-$0.1 & 0.6 & 1 & 0 & 0.0 & 0.7 & $-$0.2 & $-$0.1\\
+ & 1 & 1 & 0 & 1 & 0.7 & $-$0.2 & $-$0.1 & 0.7 & $-$0.2 & 0.0 & 0.5 & 0 & \textbf{1} & 0.1 & 0.8 & $-$0.1 & $-$0.1\\
+ & 1 & 1 & 1 & 0 & 0.8 & $-$0.1 & $-$0.1 & 0.8 & $-$0.1 & $-$0.1 & 0.6 & 1 & \textbf{$-$1} & $-$0.1 & 0.7 & $-$0.2 & $-$0.2\\
+\midrule
+\multirow{4}{*}{8} & 1 & 0 & 0 & 1 & 0.7 & $-$0.2 & $-$0.2 & 0.7 & 0.0 & 0.0 & 0.7 & 1 & 0 & 0.0 & 0.7 & $-$0.2 & $-$0.2\\
+ & 1 & 0 & 1 & 1 & 0.7 & $-$0.2 & $-$0.2 & 0.7 & 0.0 & $-$0.2 & 0.5 & 0 & \textbf{1} & 0.1 & 0.8 & $-$0.2 & $-$0.1\\
+ & 1 & 1 & 0 & 1 & 0.8 & $-$0.2 & $-$0.1 & 0.8 & $-$0.2 & 0.0 & 0.6 & 1 & 0 & 0.0 & 0.8 & $-$0.2 & $-$0.1\\
+ & 1 & 1 & 1 & 0 & 0.8 & $-$0.2 & $-$0.1 & 0.8 & $-$0.2 & $-$0.1 & 0.5 & 0 & 0 & 0.0 & 0.8 & $-$0.2 & $-$0.1\\
+\midrule
+\multirow{4}{*}{9} & 1 & 0 & 0 & 1 & 0.8 & $-$0.2 & $-$0.1 & 0.8 & 0.0 & 0.0 & 0.8 & 1 & 0 & 0.0 & 0.8 & $-$0.2 & $-$0.1\\
+ & 1 & 0 & 1 & 1 & 0.8 & $-$0.2 & $-$0.1 & 0.8 & 0.0 & $-$0.1 & 0.7 & 1 & 0 & 0.0 & 0.8 & $-$0.2 & $-$0.1\\
+ & 1 & 1 & 0 & 1 & 0.8 & $-$0.2 & $-$0.1 & 0.8 & $-$0.2 & 0.0 & 0.6 & 1 & 0 & 0.0 & 0.8 & $-$0.2 & $-$0.1\\
+ & 1 & 1 & 1 & 0 & 0.8 & $-$0.2 & $-$0.1 & 0.8 & $-$0.2 & $-$0.1 & 0.5 & 0 & 0 & 0.0 & 0.8 & $-$0.2 & $-$0.1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El número de errores por época fue 3, 3, 3, 2, 3, 3, 2, 1 y 0. Los pesos dejan de cambiar en la octava época; la novena recorre los cuatro patrones sin error y confirma que el algoritmo convergió a
+\[
+w_0 = 0.8,\qquad w_1=-0.2,\qquad w_2=-0.1 .
+\]
+
+Comprobación con los pesos finales:
+
+\begin{center}
+\small
+\begin{tabular}{@{}cc|c|c|c@{}}
+\toprule
+$x_1$ & $x_2$ & $s = 0.8 - 0.2x_1 - 0.1x_2$ & $n$ & NAND\\
+\midrule
+0&0& 0.8 & 1 & 1\\
+0&1& 0.7 & 1 & 1\\
+1&0& 0.6 & 1 & 1\\
+1&1& 0.5 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Conclusión}
+
+El perceptrón aprendió la función NAND en ocho épocas. Dos detalles merecen atención. Primero, el último patrón queda justo en el umbral ($s=0.5$): como la condición es $s>t$, la salida es 0, pero un umbral ligeramente menor cambiaría la respuesta, así que la frontera quedó pegada a ese punto. Segundo, la entrada constante $x_0=1$ hace que $w_0$ funcione como sesgo, por lo que $w_0$ es el peso que más crece. Estos mismos pesos se llevaron a un circuito con amplificadores operacionales en la Tarea 4 (sección~\ref{sec:tarea4}).
+
+\begin{tarea}{Archivos de la Tarea 1}
+Hoja de cálculo con todas las fórmulas.\\[4pt]
+\github{Tarea\%201}{Tarea 1/Tarea1. Algoritmos de Aprendizaje.xlsx}
+\end{tarea}
+
+\begin{ideas}
+\begin{itemize}[leftmargin=*]
+  \item El perceptrón calcula $n=\mathbf{w}^\top\mathbf{p}+b$ y aplica un escalón. Su frontera de decisión es una recta (un hiperplano).
+  \item Regla de aprendizaje: $e=t-a$; $\mathbf{w}\leftarrow\mathbf{w}+r\,e\,\mathbf{p}^\top$; $b\leftarrow b+r\,e$. Solo se corrige cuando hay error.
+  \item Converge si y solo si el problema es linealmente separable. XOR no lo es: necesita una capa oculta.
+  \item El sesgo equivale a un peso con entrada constante 1.
+\end{itemize}
+\end{ideas}
+
+\begin{errores}
+\begin{itemize}[leftmargin=*]
+  \item Olvidar actualizar el sesgo, o no incluir la entrada constante $x_0=1$.
+  \item Usar los pesos iniciales de la época en lugar de los que dejó la fila anterior.
+  \item Confundir $\hardlim$ (0/1) con $\hardlims$ ($-1$/1): cambia el valor del error y, por lo tanto, el tamaño del paso.
+  \item Esperar que el perceptrón aprenda XOR: oscilará para siempre.
+\end{itemize}
+\end{errores}
+
+\begin{repaso}
+\begin{enumerate}[leftmargin=*]
+  \item Dibuja la frontera $3.3p_1-1.8p_2+0.5=0$ y verifica de qué lado cae cada patrón del ejemplo.
+  \item ¿Por qué la regla suma el patrón cuando $e>0$? Piensa en qué le pasa a $n$.
+  \item Con los pesos finales de la Tarea 1, ¿qué salida da el perceptrón para $(x_1,x_2)=(0,1)$?
+  \item ¿Qué cambia en la frontera si solo se modifica el sesgo?
+\end{enumerate}
+\end{repaso}
