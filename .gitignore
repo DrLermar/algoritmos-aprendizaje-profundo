@@ -1,9 +1,81 @@
+# =========================
+# MATLAB / Simulink
+# =========================
+# Respaldo y autoguardado
+*.asv
+*~
+*.autosave
+
+# Caché y compilación de Simulink
 slprj/
 *_ert_rtw/
 *.slxc
-*.asv
-*.autosave
 *.elf
 *.hex
 *.bin
+
+# Binarios MEX
+*.mex
+*.mexa64
 *.mexw64
+*.mexw32
+*.mexmac
+
+# Datos de MATLAB (borra esta línea si quieres subir archivos .mat)
+*.mat
+
+# =========================
+# Python y Jupyter
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# Entornos virtuales (no subir)
+entornogpu/
+venv/
+env/
+.venv/
+env.bak/
+venv.bak/
+
+# Secretos (contraseñas, tokens)
+.env
+
+# Empaquetado
+build/
+dist/
+*.egg-info/
+
+# Pesos de los modelos (se generan al entrenar)
+*.keras
+*.h5
+
+# =========================
+# Trabajo final
+# =========================
+# Partición generada (se reconstruye con 00_crear_particiones.py)
+Trabajo final/AGUACATES/
+
+# Material del curso con derechos de autor (capítulo de Springer)
+Trabajo final/Trabajo de Muestra*.pdf
+
+# =========================
+# LaTeX
+# =========================
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# =========================
+# Basura de Windows al copiar a WSL
+# =========================
+*:Zone.Identifier
+*Zone.Identifier
