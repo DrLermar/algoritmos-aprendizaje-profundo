@@ -1,0 +1,48 @@
+[System]
+Name='fis_luz'
+Type='mamdani'
+Version=2.0
+NumInputs=2
+NumOutputs=1
+NumRules=9
+AndMethod='min'
+OrMethod='max'
+ImpMethod='min'
+AggMethod='max'
+DefuzzMethod='centroid'
+
+[Input1]
+Name='Luz'
+Range=[0 100]
+NumMFs=3
+MF1='Oscura':'trapmf',[0 0 30 45]
+MF2='Media':'trimf',[35 55 75]
+MF3='Brillante':'trapmf',[65 80 100 100]
+
+[Input2]
+Name='Distancia'
+Range=[0 200]
+NumMFs=3
+MF1='Cerca':'trapmf',[0 0 20 50]
+MF2='Media':'trimf',[30 75 120]
+MF3='Lejos':'trapmf',[90 150 200 200]
+
+[Output1]
+Name='Brillo'
+Range=[0 255]
+NumMFs=4
+MF1='Apagado':'trapmf',[0 0 10 50]
+MF2='Bajo':'trimf',[20 70 120]
+MF3='Medio':'trimf',[90 140 190]
+MF4='Alto':'trapmf',[160 210 255 255]
+
+[Rules]
+1 1, 4 (1) : 1
+2 1, 3 (1) : 1
+3 1, 2 (1) : 1
+1 2, 3 (1) : 1
+2 2, 2 (1) : 1
+3 2, 1 (1) : 1
+1 3, 2 (1) : 1
+2 3, 1 (1) : 1
+3 3, 1 (1) : 1

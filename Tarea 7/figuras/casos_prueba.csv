@@ -1,0 +1,8 @@
+Escenario,Luz_pct,Distancia_cm,Brillo_Mamdani,Brillo_Sugeno
+"LDR tapada, persona cerca",25,15,219.2,219.2
+"LDR tapada, sin persona",25,180,70,70
+"Luz del cuarto, persona cerca",69,15,106.9,74.1
+"Luz del cuarto, sin persona",69,180,21.5,0
+"Lámpara, persona cerca",85,15,70,0
+"Lámpara, sin persona",85,180,16.5,0
+"Luz media, distancia media",50,75,70,70
